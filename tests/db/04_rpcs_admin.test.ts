@@ -41,11 +41,21 @@ describe('desativar/reativar sala', () => {
     expect(rows[0]).toEqual({ ativa: false, desativada_em: await hojeSP() })
   })
 
-  test('reativar reinicia ativa_desde e limpa desativada_em', async () => {
+  test('reativar preserva ativa_desde, limpa desativada_em e fecha o período de inatividade', async () => {
+    await db.query(`update salas set ativa_desde = '2025-01-01' where id = $1`, [sala])
     await rpc(admin, 'select desativar_sala($1)', [sala])
     await rpc(admin, 'select reativar_sala($1)', [sala])
     const { rows } = await db.query(`select ativa, ativa_desde::text, desativada_em from salas where id = $1`, [sala])
-    expect(rows[0]).toEqual({ ativa: true, ativa_desde: await hojeSP(), desativada_em: null })
+    expect(rows[0]).toEqual({ ativa: true, ativa_desde: '2025-01-01', desativada_em: null })
+    const hoje = await hojeSP()
+    const inat = await db.query(`select de::text, ate::text from salas_inatividade where sala_id = $1`, [sala])
+    expect(inat.rows).toEqual([{ de: hoje, ate: hoje }])
+  })
+
+  test('desativar abre um período de inatividade', async () => {
+    await rpc(admin, 'select desativar_sala($1)', [sala])
+    const inat = await db.query(`select de::text, ate from salas_inatividade where sala_id = $1`, [sala])
+    expect(inat.rows).toEqual([{ de: await hojeSP(), ate: null }])
   })
 })
 

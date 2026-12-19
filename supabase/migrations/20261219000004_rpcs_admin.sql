@@ -10,6 +10,18 @@ begin
 end;
 $$;
 
+-- Períodos em que uma sala esteve inativa: [de, ate). ate null = ainda inativa.
+create table public.salas_inatividade (
+  id uuid primary key default gen_random_uuid(),
+  sala_id uuid not null references public.salas (id) on delete cascade,
+  de date not null,
+  ate date,
+  check (ate is null or ate >= de)
+);
+create index salas_inatividade_sala_idx on public.salas_inatividade (sala_id);
+alter table public.salas_inatividade enable row level security;
+create policy salas_inatividade_select on public.salas_inatividade for select to authenticated using (public.is_admin());
+
 create function public.hoje_sp() returns date
 language sql stable as $$ select (now() at time zone 'America/Sao_Paulo')::date $$;
 
@@ -110,7 +122,10 @@ language plpgsql security definer set search_path = public as $$
 begin
   perform public.exigir_admin();
   perform public.bloquear_se_afetadas(array(select id from public.reservas_afetadas_sala(p_sala)));
-  update public.salas set ativa = false, desativada_em = public.hoje_sp() where id = p_sala;
+  update public.salas set ativa = false, desativada_em = public.hoje_sp() where id = p_sala and ativa;
+  if found then
+    insert into public.salas_inatividade (sala_id, de) values (p_sala, public.hoje_sp());
+  end if;
 end;
 $$;
 
@@ -118,8 +133,8 @@ create function public.reativar_sala(p_sala uuid) returns void
 language plpgsql security definer set search_path = public as $$
 begin
   perform public.exigir_admin();
-  update public.salas set ativa = true, ativa_desde = public.hoje_sp(), desativada_em = null
-  where id = p_sala and not ativa;
+  update public.salas set ativa = true, desativada_em = null where id = p_sala and not ativa;
+  update public.salas_inatividade set ate = public.hoje_sp() where sala_id = p_sala and ate is null;
 end;
 $$;
 
