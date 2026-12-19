@@ -4,12 +4,37 @@ create role anon nologin;
 create role authenticated nologin;
 create role service_role nologin bypassrls;
 
+create schema if not exists extensions;
+create extension if not exists pgcrypto with schema extensions;
+
 create table auth.users (
+  instance_id uuid,
   id uuid primary key default gen_random_uuid(),
+  aud text,
+  role text,
   email text,
-  raw_user_meta_data jsonb default '{}'::jsonb,
   encrypted_password text,
-  created_at timestamptz default now()
+  email_confirmed_at timestamptz,
+  raw_app_meta_data jsonb default '{}'::jsonb,
+  raw_user_meta_data jsonb default '{}'::jsonb,
+  confirmation_token text,
+  email_change text,
+  email_change_token_new text,
+  recovery_token text,
+  created_at timestamptz default now(),
+  updated_at timestamptz default now()
+);
+
+create table auth.identities (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references auth.users (id) on delete cascade,
+  provider_id text not null,
+  identity_data jsonb not null,
+  provider text not null,
+  last_sign_in_at timestamptz,
+  created_at timestamptz,
+  updated_at timestamptz,
+  unique (provider_id, provider)
 );
 
 create function auth.uid() returns uuid language sql stable as $$

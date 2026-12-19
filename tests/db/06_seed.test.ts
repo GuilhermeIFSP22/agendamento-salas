@@ -1,0 +1,78 @@
+import { beforeAll, describe, expect, test } from 'vitest'
+import type { PGlite } from '@electric-sql/pglite'
+import { readFileSync } from 'node:fs'
+import path from 'node:path'
+import { as, createDb } from './harness'
+
+let db: PGlite
+let adminId: string
+
+beforeAll(async () => {
+  db = await createDb()
+  await db.exec(readFileSync(path.resolve(__dirname, '../../supabase/seed.sql'), 'utf8'))
+  adminId = (await db.query<{ id: string }>(`select id from profiles where role = 'admin'`)).rows[0].id
+})
+
+describe('seed fictício', () => {
+  test('cria um admin e um básico de teste com login por e-mail', async () => {
+    const { rows } = await db.query(`select email, role from profiles order by role, email`)
+    expect(rows).toEqual([
+      { email: 'admin@teste.local', role: 'admin' },
+      { email: 'basico@teste.local', role: 'basic' },
+    ])
+    const ids = await db.query(`select provider from auth.identities`)
+    expect(ids.rows).toHaveLength(2)
+  })
+
+  test('cria 6 salas ativas e ao menos 10 clientes', async () => {
+    const s = await db.query<{ n: number }>(`select count(*)::int as n from salas where ativa`)
+    const c = await db.query<{ n: number }>(`select count(*)::int as n from clientes`)
+    expect(s.rows[0].n).toBe(6)
+    expect(c.rows[0].n).toBeGreaterThanOrEqual(10)
+  })
+
+  test('gera mais de 500 reservas no passado e no futuro, com ~8% canceladas', async () => {
+    const { rows } = await db.query<{ total: number; passadas: number; futuras: number; canc: number }>(`
+      select count(*)::int as total,
+             count(*) filter (where fim < now())::int as passadas,
+             count(*) filter (where inicio > now())::int as futuras,
+             count(*) filter (where status = 'cancelada')::int as canc
+      from reservas`)
+    const r = rows[0]
+    expect(r.total).toBeGreaterThan(500)
+    expect(r.passadas).toBeGreaterThan(0)
+    expect(r.futuras).toBeGreaterThan(0)
+    expect(r.canc / r.total).toBeGreaterThan(0.04)
+    expect(r.canc / r.total).toBeLessThan(0.12)
+  })
+
+  test('Sala 1 e Sala 3 lideram a ocupação', async () => {
+    const { rows } = await as(db, adminId, (tx) =>
+      tx.query<{ nome: string }>(
+        `select nome from ocupacao_por_sala(current_date - 90, current_date + 30, null) limit 2`,
+      ),
+    )
+    expect(rows.map((r) => r.nome).sort()).toEqual(['Sala 1', 'Sala 3'])
+  })
+
+  test('pico em terça ou quarta à tarde', async () => {
+    const { rows } = await as(db, adminId, (tx) =>
+      tx.query<{ pico_dow: number; pico_hora: number }>(
+        `select pico_dow, pico_hora from dashboard_kpis(current_date - 90, current_date + 30, null)`,
+      ),
+    )
+    expect([2, 3]).toContain(rows[0].pico_dow)
+    expect(rows[0].pico_hora).toBeGreaterThanOrEqual(14)
+    expect(rows[0].pico_hora).toBeLessThan(16)
+  })
+
+  test('tem ao menos um dia de fechamento sem reservas', async () => {
+    const { rows } = await db.query<{ n: number; r: number }>(`
+      select count(*)::int as n,
+             (select count(*)::int from reservas r join fechamentos f
+                on (r.inicio at time zone 'America/Sao_Paulo')::date = f.data) as r
+      from fechamentos`)
+    expect(rows[0].n).toBeGreaterThanOrEqual(1)
+    expect(rows[0].r).toBe(0)
+  })
+})

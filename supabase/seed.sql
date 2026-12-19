@@ -1,0 +1,115 @@
+-- Dados FICTÍCIOS para desenvolvimento e testes.
+-- NÃO rode em produção com usuários reais: cria logins de teste com senha fraca.
+--   admin@teste.local  / senha123  (administrador)
+--   basico@teste.local / senha123  (básico)
+-- Reservas de ~3 meses atrás até ~1 mês à frente, relativas à data de hoje.
+
+select setseed(0.42);
+
+-- Usuários de teste ---------------------------------------------------------
+insert into auth.users (
+  instance_id, id, aud, role, email, encrypted_password, email_confirmed_at,
+  raw_app_meta_data, raw_user_meta_data, created_at, updated_at,
+  confirmation_token, email_change, email_change_token_new, recovery_token
+)
+select '00000000-0000-0000-0000-000000000000', u.id, 'authenticated', 'authenticated', u.email,
+       extensions.crypt('senha123', extensions.gen_salt('bf')), now(),
+       '{"provider":"email","providers":["email"]}', jsonb_build_object('nome', u.nome), now(), now(),
+       '', '', '', ''
+from (values
+  ('a0000000-0000-4000-8000-000000000001'::uuid, 'admin@teste.local', 'Administrador Teste'),
+  ('a0000000-0000-4000-8000-000000000002'::uuid, 'basico@teste.local', 'Usuário Básico Teste')
+) as u(id, email, nome)
+on conflict (id) do nothing;
+
+insert into auth.identities (id, user_id, provider_id, identity_data, provider, last_sign_in_at, created_at, updated_at)
+select gen_random_uuid(), u.id, u.id::text,
+       jsonb_build_object('sub', u.id::text, 'email', u.email, 'email_verified', true),
+       'email', now(), now(), now()
+from auth.users u
+where u.email in ('admin@teste.local', 'basico@teste.local')
+on conflict (provider_id, provider) do nothing;
+
+update public.profiles set role = 'admin' where id = 'a0000000-0000-4000-8000-000000000001';
+
+-- Salas ---------------------------------------------------------------------
+insert into public.salas (nome, capacidade, descricao, cor, ativa_desde) values
+  ('Sala 1', 8,  'Sala de reunião com TV e videoconferência', '#2563eb', current_date - 365),
+  ('Sala 2', 4,  'Sala pequena para atendimentos',           '#16a34a', current_date - 365),
+  ('Sala 3', 12, 'Sala ampla para treinamentos',              '#dc2626', current_date - 365),
+  ('Sala 4', 6,  'Sala com quadro branco',                    '#9333ea', current_date - 365),
+  ('Sala 5', 2,  'Cabine individual',                         '#ea580c', current_date - 365),
+  ('Sala 6', 20, 'Auditório',                                 '#0891b2', current_date - 365);
+
+-- Clientes ------------------------------------------------------------------
+insert into public.clientes (nome, email, telefone) values
+  ('Alfa Consultoria',       'contato@alfa.exemplo',      '(11) 90000-0001'),
+  ('Beta Advogados',         'contato@beta.exemplo',      '(11) 90000-0002'),
+  ('Clínica Gama',           'contato@gama.exemplo',      '(11) 90000-0003'),
+  ('Delta Tecnologia',       'contato@delta.exemplo',     '(11) 90000-0004'),
+  ('Épsilon Contabilidade',  'contato@epsilon.exemplo',   '(11) 90000-0005'),
+  ('Zeta Arquitetura',       'contato@zeta.exemplo',      '(11) 90000-0006'),
+  ('Eta Psicologia',         'contato@eta.exemplo',       '(11) 90000-0007'),
+  ('Teta Coworking',         'contato@teta.exemplo',      '(11) 90000-0008'),
+  ('Iota Imóveis',           'contato@iota.exemplo',      '(11) 90000-0009'),
+  ('Kappa Educação',         'contato@kappa.exemplo',     '(11) 90000-0010'),
+  ('Lambda Marketing',       'contato@lambda.exemplo',    '(11) 90000-0011'),
+  ('Mu Engenharia',          'contato@mu.exemplo',        '(11) 90000-0012');
+
+-- Um feriado fictício ~3 semanas atrás (dia útil) ----------------------------
+insert into public.fechamentos (data, motivo)
+select d, 'Feriado (fictício)'
+from generate_series(current_date - 25, current_date - 18, interval '1 day') d
+where extract(isodow from d) between 1 and 5
+order by d
+limit 1;
+
+-- Reservas ------------------------------------------------------------------
+-- Blocos de 2 h começando em horas pares (8, 10, 12, 14, 16): sem sobreposição.
+-- Probabilidade por sala + bônus em terça/quarta às 14h, penalidade às 8h.
+with salas_peso as (
+  select id, case nome
+           when 'Sala 1' then 0.62 when 'Sala 3' then 0.58 when 'Sala 2' then 0.40
+           when 'Sala 4' then 0.33 when 'Sala 5' then 0.24 else 0.18 end as peso
+  from public.salas
+),
+dias as (
+  select d::date as dia
+  from generate_series(current_date - 90, current_date + 30, interval '1 day') d
+  where extract(isodow from d) between 1 and 5
+    and not exists (select 1 from public.fechamentos f where f.data = d::date)
+),
+slots as (
+  select s.id as sala_id, dd.dia, h,
+         s.peso
+           + case when extract(isodow from dd.dia) in (2, 3) and h = 14 then 0.35 else 0 end
+           - case when h = 8 then 0.15 else 0 end as p,
+         random() as sorteio,
+         random() as forma,
+         random() as canc,
+         random() as cli
+  from salas_peso s
+  cross join dias dd
+  cross join unnest(array[8, 10, 12, 14, 16]) h
+),
+escolhidos as (
+  select *,
+         case when forma < 0.55 then 0 when forma < 0.8 then 0 else 1 end as offset_h,
+         case when forma < 0.55 then 2 else 1 end as dur_h
+  from slots
+  where sorteio < p
+),
+clientes_num as (
+  select id, row_number() over (order by nome) as n, count(*) over () as total from public.clientes
+)
+insert into public.reservas (sala_id, cliente_id, titulo, inicio, fim, status, criado_por)
+select e.sala_id,
+       (select c.id from clientes_num c where c.n = 1 + floor(e.cli * 1.25 * c.total)::int),
+       (array['Reunião de equipe', 'Atendimento', 'Treinamento', 'Entrevista', 'Apresentação', 'Workshop'])
+         [1 + floor(e.forma * 6)::int],
+       (e.dia + make_time(e.h + e.offset_h, 0, 0)) at time zone 'America/Sao_Paulo',
+       (e.dia + make_time(e.h + e.offset_h + e.dur_h, 0, 0)) at time zone 'America/Sao_Paulo',
+       case when e.canc < 0.08 then 'cancelada' else 'confirmada' end,
+       case when e.cli < 0.5 then 'a0000000-0000-4000-8000-000000000001'::uuid
+            else 'a0000000-0000-4000-8000-000000000002'::uuid end
+from escolhidos e;
