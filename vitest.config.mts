@@ -9,6 +9,7 @@ export default defineConfig({
     environment: 'node',
     include: ['tests/**/*.test.ts', 'tests/**/*.test.tsx'],
     testTimeout: 30000,
+    fileParallelism: false,
     hookTimeout: 60000,
   },
 })
