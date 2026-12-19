@@ -1,0 +1,61 @@
+import type { Role } from '@/lib/auth/access'
+
+export type { Role }
+
+export type Profile = { id: string; nome: string; email: string | null; role: Role; ativo: boolean }
+
+export type Sala = {
+  id: string
+  nome: string
+  capacidade: number | null
+  descricao: string | null
+  cor: string
+  ativa: boolean
+  ativa_desde: string
+  desativada_em: string | null
+}
+
+export type Cliente = {
+  id: string
+  nome: string
+  documento: string | null
+  email: string | null
+  telefone: string | null
+}
+
+export type ReservaStatus = 'confirmada' | 'cancelada'
+
+export type Reserva = {
+  id: string
+  sala_id: string
+  cliente_id: string | null
+  titulo: string
+  observacoes: string | null
+  inicio: string
+  fim: string
+  status: ReservaStatus
+  criado_por: string
+  cancelado_em: string | null
+  cancelado_por: string | null
+  created_at: string
+  updated_at: string
+}
+
+/** Horários por dia da semana: chaves "0".."6" (0 = domingo); null = fechado. */
+export type Horarios = Partial<Record<'0' | '1' | '2' | '3' | '4' | '5' | '6', [string, string] | null>>
+
+export type HorarioVersao = { id: string; vigente_desde: string; horarios: Horarios }
+
+export type Fechamento = { id: string; data: string; motivo: string }
+
+export type HistoricoEntrada = {
+  id: number
+  reserva_id: string
+  acao: 'criada' | 'alterada' | 'cancelada'
+  dados_antes: Partial<Reserva> | null
+  dados_depois: Partial<Reserva> | null
+  alterado_por: string | null
+  alterado_em: string
+}
+
+export type ActionResult<T> = { ok: true; data: T } | { ok: false; error: string }
