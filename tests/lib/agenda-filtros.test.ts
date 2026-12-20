@@ -36,3 +36,12 @@ describe('alternarSala', () => {
     expect(alternarSala(['s3'], todas, 's2')).toEqual(['s2', 's3'])
   })
 })
+
+describe('salasVisiveis', () => {
+  test('nenhuma marcada mostra todas; marcadas mostram só elas', async () => {
+    const { salasVisiveis } = await import('@/lib/agenda-filtros')
+    const todas = ['s1', 's2', 's3']
+    expect(salasVisiveis([], todas)).toEqual(todas)
+    expect(salasVisiveis(['s3', 's1'], todas)).toEqual(['s1', 's3'])
+  })
+})

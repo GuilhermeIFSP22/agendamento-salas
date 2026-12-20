@@ -47,3 +47,8 @@ export function alternarSala(selecionadas: string[], todas: string[], id: string
   else set.add(id)
   return todas.filter((s) => set.has(s))
 }
+
+/** Salas exibidas: as marcadas (na ordem da lista) ou todas, se nenhuma estiver marcada. */
+export function salasVisiveis(marcadas: string[], todas: string[]): string[] {
+  return marcadas.length ? todas.filter((s) => marcadas.includes(s)) : [...todas]
+}

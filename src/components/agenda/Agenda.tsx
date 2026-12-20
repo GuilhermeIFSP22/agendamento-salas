@@ -12,6 +12,7 @@ import { Button } from '@/components/ui/button'
 import { ReservaModal, type ReservaDraft } from './ReservaModal'
 import { ReservaPainel } from './ReservaPainel'
 import { AgendaFiltros } from './AgendaFiltros'
+import { salasVisiveis } from '@/lib/agenda-filtros'
 import { criarListaView } from './ListaView'
 import { atualizarReserva } from '@/app/(app)/agenda/actions'
 import { createBrowserClient } from '@/lib/supabase/client'
@@ -82,7 +83,8 @@ export function Agenda(props: {
   const [date, setDate] = useState<Date>(() =>
     props.dataInicial ? parse(props.dataInicial, 'yyyy-MM-dd', new Date()) : agoraSP(),
   )
-  const [filtro, setFiltro] = useState<string[]>(() => salasAtivas.map((s) => s.id))
+  const [marcadas, setMarcadas] = useState<string[]>([])
+  const filtro = useMemo(() => salasVisiveis(marcadas, salasAtivas.map((s) => s.id)), [marcadas, salasAtivas])
   const [draft, setDraft] = useState<ReservaDraft | null>(null)
   const [aberta, setAberta] = useState<Reserva | null>(null)
   const [painelAberto, setPainelAberto] = useState(false)
@@ -219,10 +221,10 @@ export function Agenda(props: {
       date={date}
       intervalo={visibleRange(view, date)}
       salas={salasAtivas}
-      filtro={filtro}
+      marcadas={marcadas}
       horarios={props.horarios}
       fechamentos={props.fechamentos}
-      onFiltro={setFiltro}
+      onMarcadas={setMarcadas}
       onIr={(d, v) => {
         setDate(d)
         if (v) setView(v)
@@ -236,7 +238,7 @@ export function Agenda(props: {
     <div className="grid gap-3 lg:grid-cols-[260px_minmax(0,1fr)] lg:items-start">
       <div className="flex items-center gap-2 lg:hidden">
         <Button variant="outline" size="sm" onClick={() => setPainelAberto((a) => !a)} aria-expanded={painelAberto}>
-          Filtros{filtro.length < salasAtivas.length ? ` (${filtro.length}/${salasAtivas.length} salas)` : ''}
+          Filtros{marcadas.length ? ` (${marcadas.length} ${marcadas.length === 1 ? 'sala' : 'salas'})` : ''}
         </Button>
         <Button size="sm" onClick={abrirNovaReserva}>Nova reserva</Button>
         {carregando && <span className="text-xs text-muted-foreground">Carregando…</span>}

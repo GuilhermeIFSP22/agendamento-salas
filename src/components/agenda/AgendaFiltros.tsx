@@ -5,9 +5,7 @@ import { addMonths, format, isSameDay, isSameMonth, isToday, startOfMonth } from
 import { ptBR } from 'date-fns/locale'
 import { ChevronLeftIcon, ChevronRightIcon, PlusIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { Checkbox } from '@/components/ui/checkbox'
 import { ATALHOS, alternarSala, atalhoData, diasDoMes } from '@/lib/agenda-filtros'
-import { selecionarSala } from '@/lib/filtros'
 import { agoraSP, horariosVigentes, isDiaAberto, type AgendaView } from '@/lib/reservas/calendar'
 import type { HorarioVersao, Sala } from '@/lib/types/domain'
 import { cn } from '@/lib/utils'
@@ -18,10 +16,10 @@ export function AgendaFiltros(props: {
   date: Date
   intervalo: { start: Date; end: Date }
   salas: Sala[]
-  filtro: string[]
+  marcadas: string[]
   horarios: HorarioVersao[]
   fechamentos: string[]
-  onFiltro: (ids: string[]) => void
+  onMarcadas: (ids: string[]) => void
   onIr: (date: Date, view?: AgendaView) => void
   onNova: () => void
 }) {
@@ -101,41 +99,43 @@ export function AgendaFiltros(props: {
         ))}
       </section>
 
-      {/* Salas */}
+      {/* Salas: clique marca/desmarca; nenhuma marcada = todas */}
       <section aria-label="Filtrar salas" className="grid gap-2">
         <div className="flex items-center justify-between">
           <span className="text-sm font-semibold">Salas</span>
-          <span className="flex gap-2 text-xs">
-            <button type="button" className="text-primary hover:underline" onClick={() => props.onFiltro(todas)}>
-              Todas
+          {props.marcadas.length > 0 && (
+            <button type="button" className="text-xs text-primary hover:underline" onClick={() => props.onMarcadas([])}>
+              Limpar
             </button>
-            <button type="button" className="text-primary hover:underline" onClick={() => props.onFiltro([])}>
-              Nenhuma
-            </button>
-          </span>
+          )}
         </div>
-        <ul className="grid gap-0.5">
+        <div className="flex flex-wrap gap-1.5">
           {props.salas.map((s) => {
-            const on = props.filtro.includes(s.id)
+            const on = props.marcadas.includes(s.id)
             return (
-              <li key={s.id} className="group flex items-center gap-2 rounded-md px-1.5 py-1 hover:bg-muted">
-                <label className="flex min-w-0 flex-1 cursor-pointer items-center gap-2 text-sm">
-                  <Checkbox checked={on} onCheckedChange={() => props.onFiltro(alternarSala(props.filtro, todas, s.id))} />
-                  <span className="size-2.5 shrink-0 rounded-full" style={{ background: s.cor }} aria-hidden />
-                  <span className={cn('truncate', !on && 'text-muted-foreground')}>{s.nome}</span>
-                </label>
-                <button
-                  type="button"
-                  onClick={() => props.onFiltro(selecionarSala(props.filtro, todas, s.id))}
-                  className="text-xs text-primary transition-opacity hover:underline lg:opacity-0 lg:group-hover:opacity-100 lg:focus-visible:opacity-100"
-                >
-                  só esta
-                </button>
-              </li>
+              <button
+                key={s.id}
+                type="button"
+                aria-pressed={on}
+                onClick={() => props.onMarcadas(alternarSala(props.marcadas, todas, s.id))}
+                className={cn(
+                  'flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium transition-colors',
+                  on
+                    ? 'border-foreground bg-foreground text-background shadow-sm'
+                    : 'bg-background hover:bg-muted',
+                )}
+              >
+                <span className="size-2.5 rounded-full ring-1 ring-background/60" style={{ background: s.cor }} aria-hidden />
+                {s.nome}
+              </button>
             )
           })}
-        </ul>
-        {props.filtro.length === 0 && <p className="text-xs text-muted-foreground">Nenhuma sala selecionada.</p>}
+        </div>
+        <p className="text-xs text-muted-foreground">
+          {props.marcadas.length === 0
+            ? 'Mostrando todas as salas. Clique para filtrar.'
+            : `Mostrando ${props.marcadas.length} de ${props.salas.length} salas.`}
+        </p>
       </section>
     </aside>
   )
