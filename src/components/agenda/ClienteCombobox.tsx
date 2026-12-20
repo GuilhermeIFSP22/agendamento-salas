@@ -88,13 +88,19 @@ export function ClienteCombobox(props: {
                   </CommandItem>
                 ))}
               </CommandGroup>
-              <CommandGroup>
-                <CommandItem forceMount value="__novo__" onSelect={() => setNovo({ nome: busca, telefone: '' })}>
-                  <PlusIcon />
-                  Novo cliente{busca ? `: “${busca}”` : ''}
-                </CommandItem>
-              </CommandGroup>
             </CommandList>
+            <div className="border-t p-1">
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                className="w-full justify-start"
+                onClick={() => setNovo({ nome: busca, telefone: '' })}
+              >
+                <PlusIcon />
+                <span className="truncate">Novo cliente{busca ? `: “${busca}”` : ''}</span>
+              </Button>
+            </div>
           </Command>
         )}
       </PopoverContent>

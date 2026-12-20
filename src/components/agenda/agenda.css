@@ -3,8 +3,11 @@
 .agenda-wrapper .rbc-toolbar { flex-wrap: wrap; gap: 0.5rem; margin-bottom: 0.75rem; }
 .agenda-wrapper .rbc-toolbar button { border-radius: 0.5rem; padding: 0.3rem 0.8rem; color: inherit; }
 .agenda-wrapper .rbc-toolbar button.rbc-active { background: var(--primary); color: var(--primary-foreground); box-shadow: none; }
-.agenda-wrapper .rbc-toolbar-label { font-weight: 600; text-transform: capitalize; }
-.agenda-wrapper .rbc-header { padding: 0.4rem; font-weight: 600; text-transform: capitalize; }
+.agenda-wrapper .rbc-toolbar-label { font-weight: 600; }
+.agenda-wrapper .rbc-toolbar-label::first-letter { text-transform: uppercase; }
+.agenda-wrapper .rbc-time-header .rbc-allday-cell { display: none; }
+.agenda-wrapper .rbc-header { padding: 0.4rem; font-weight: 600; }
+.agenda-wrapper .rbc-header::first-letter { text-transform: uppercase; }
 .agenda-wrapper .rbc-today { background: color-mix(in oklch, var(--primary) 6%, transparent); }
 .agenda-wrapper .rbc-time-content, .agenda-wrapper .rbc-time-view { min-height: 60vh; }
 .agenda-wrapper .rbc-time-slot { min-height: 22px; }

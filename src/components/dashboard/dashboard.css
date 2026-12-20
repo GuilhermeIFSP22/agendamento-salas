@@ -1,0 +1,22 @@
+.viz-root {
+  --viz-surface: #ffffff;
+  --viz-text: #191919;
+  --viz-text-2: #666666;
+  --viz-grid: #e8e8e8;
+  --viz-empty: #f3f4f6;
+  --viz-series-1: #257de0;
+}
+.viz-tooltip {
+  pointer-events: none;
+  position: absolute;
+  z-index: 20;
+  border-radius: 8px;
+  background: #191919;
+  color: #fff;
+  padding: 6px 10px;
+  font-size: 12px;
+  line-height: 1.35;
+  white-space: nowrap;
+  box-shadow: 0 4px 12px rgb(0 0 0 / 0.18);
+  transform: translate(-50%, calc(-100% - 8px));
+}

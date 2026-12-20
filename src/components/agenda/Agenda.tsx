@@ -291,6 +291,12 @@ export function Agenda(props: {
             eventTimeRangeFormat: ({ start, end }) => `${format(start, 'HH:mm')}–${format(end, 'HH:mm')}`,
             agendaTimeRangeFormat: ({ start, end }) => `${format(start, 'HH:mm')}–${format(end, 'HH:mm')}`,
             dayHeaderFormat: (d) => format(d, "EEEE, dd 'de' MMMM", { locale: ptBR }),
+            dayFormat: (d) => format(d, 'EEE dd/MM', { locale: ptBR }),
+            dayRangeHeaderFormat: ({ start, end }) =>
+              `${format(start, "dd 'de' MMM", { locale: ptBR })} – ${format(end, "dd 'de' MMM 'de' yyyy", { locale: ptBR })}`,
+            agendaHeaderFormat: ({ start, end }) =>
+              `${format(start, 'dd/MM/yyyy')} – ${format(end, 'dd/MM/yyyy')}`,
+            agendaDateFormat: (d) => format(d, 'EEE dd/MM', { locale: ptBR }),
           }}
           tooltipAccessor={(e) => {
             const sala = props.salas.find((s) => s.id === e.resourceId)?.nome ?? ''
