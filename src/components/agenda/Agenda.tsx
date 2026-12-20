@@ -12,6 +12,7 @@ import { Input } from '@/components/ui/input'
 import { Button } from '@/components/ui/button'
 import { ReservaModal, type ReservaDraft } from './ReservaModal'
 import { ReservaPainel } from './ReservaPainel'
+import { criarListaView } from './ListaView'
 import { atualizarReserva } from '@/app/(app)/agenda/actions'
 import { createBrowserClient } from '@/lib/supabase/client'
 import {
@@ -140,6 +141,10 @@ export function Agenda(props: {
     [reservas, filtro, props.salas, props.profile],
   )
   const resources = useMemo(() => salasAtivas.filter((s) => filtro.includes(s.id)), [salasAtivas, filtro])
+  const views = useMemo(
+    () => ({ day: true, week: true, month: true, agenda: criarListaView(props.salas, clientes) }),
+    [props.salas, clientes],
+  )
   const grade = useMemo(() => gridRange(horariosVigentes(props.horarios, date)), [props.horarios, date])
 
   const salvarMovimento = useCallback(
@@ -268,7 +273,7 @@ export function Agenda(props: {
           messages={MESSAGES}
           events={events}
           view={view as View}
-          views={['day', 'week', 'month', 'agenda']}
+          views={views}
           onView={(v) => setView(v as AgendaView)}
           date={date}
           onNavigate={(d) => setDate(d)}
@@ -320,6 +325,9 @@ export function Agenda(props: {
         salas={salasAtivas}
         clientes={clientes}
         granularidade={props.granularidade}
+        horarios={props.horarios}
+        fechamentos={props.fechamentos}
+        role={props.profile.role}
         onClienteCriado={(c) => setClientes((l) => [...l, c].sort((a, b) => a.nome.localeCompare(b.nome)))}
         onSaved={(r) => setReservas((prev) => upsert(prev, r))}
       />
