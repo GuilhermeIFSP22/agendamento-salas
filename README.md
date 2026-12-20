@@ -34,7 +34,7 @@ As regras críticas ficam no banco (Postgres/Supabase) e valem mesmo que alguém
      npx supabase link --project-ref SEU_PROJECT_REF   # o ref aparece na URL do painel
      npm run db:push
      ```
-   - **Pelo painel:** abra o **SQL Editor** e execute, **na ordem**, o conteúdo de cada arquivo de `supabase/migrations/` (do `…000001` ao `…000005`).
+   - **Pelo painel:** abra o **SQL Editor** e execute, **na ordem**, o conteúdo de cada arquivo de `supabase/migrations/` (do `…000001` ao `…000006`).
 3. Em **Authentication → Sign In / Providers**:
    - mantenha **Email** habilitado;
    - **desative "Allow new users to sign up"**. Neste sistema, os usuários entram só por convite.

@@ -107,3 +107,20 @@ describe('usuário desativado', () => {
     expect(affected(r)).toBe(0)
   })
 })
+
+describe('visitante anônimo', () => {
+  const comoAnon = (sql: string) =>
+    db.transaction(async (tx) => {
+      await tx.exec('set local role anon')
+      return tx.query(sql)
+    })
+
+  test('não lê tabelas', async () => {
+    await expect(comoAnon('select id from salas')).rejects.toMatchObject({ code: '42501' })
+  })
+
+  test('não executa funções do sistema', async () => {
+    await expect(comoAnon(`select horario_vigente('2030-03-05')`)).rejects.toMatchObject({ code: '42501' })
+    await expect(comoAnon(`select * from dashboard_kpis('2030-03-01', '2030-03-31')`)).rejects.toMatchObject({ code: '42501' })
+  })
+})
