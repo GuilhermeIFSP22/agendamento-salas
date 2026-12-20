@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button'
 import { PRESETS, type Filtros as F, type Preset } from '@/lib/dashboard/periodos'
 import type { Sala } from '@/lib/types/domain'
 import { cn } from '@/lib/utils'
+import { selecionarSala } from '@/lib/filtros'
 
 /** Filtros globais numa linha acima dos gráficos: período e salas (estado na URL). */
 export function Filtros({ filtros, salas }: { filtros: F; salas: Pick<Sala, 'id' | 'nome' | 'cor'>[] }) {
@@ -27,9 +28,11 @@ export function Filtros({ filtros, salas }: { filtros: F; salas: Pick<Sala, 'id'
   }
 
   const selecionadas = filtros.salas ?? salas.map((s) => s.id)
-  function alternar(id: string) {
-    const novo = selecionadas.includes(id) ? selecionadas.filter((x) => x !== id) : [...selecionadas, id]
-    aplicar({ salas: novo.length ? novo : null })
+  const todas = salas.map((s) => s.id)
+  const filtrada = selecionadas.length < todas.length
+  function filtrarSala(id: string) {
+    const novo = selecionarSala(selecionadas, todas, id)
+    aplicar({ salas: novo.length < todas.length ? novo : null })
   }
 
   return (
@@ -64,11 +67,14 @@ export function Filtros({ filtros, salas }: { filtros: F; salas: Pick<Sala, 'id'
             <button
               key={s.id}
               type="button"
-              aria-pressed={on}
-              onClick={() => alternar(s.id)}
+              aria-pressed={filtrada && on}
+              onClick={() => filtrarSala(s.id)}
+              title={on && filtrada ? 'Clique para mostrar todas as salas' : `Mostrar só ${s.nome}`}
               className={cn(
-                'flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium',
-                on ? 'bg-background shadow-sm' : 'bg-muted/50 text-muted-foreground line-through opacity-70',
+                'flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium transition-colors hover:bg-muted',
+                filtrada && on && 'border-foreground bg-background shadow-sm ring-1 ring-foreground',
+                filtrada && !on && 'text-muted-foreground opacity-60',
+                !filtrada && 'bg-background shadow-sm',
               )}
             >
               <span className="size-2.5 rounded-full" style={{ background: s.cor }} />

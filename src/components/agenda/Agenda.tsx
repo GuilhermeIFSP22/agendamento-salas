@@ -28,6 +28,7 @@ import {
 import { canCreateAt, canEditReserva } from '@/lib/reservas/permissions'
 import type { Cliente, HorarioVersao, Profile, Reserva, Sala } from '@/lib/types/domain'
 import { cn } from '@/lib/utils'
+import { selecionarSala } from '@/lib/filtros'
 import './agenda.css'
 
 const localizer = dateFnsLocalizer({
@@ -203,9 +204,11 @@ export function Agenda(props: {
     return m < ah * 60 + am || m >= fh * 60 + fm
   }
 
-  function alternarSala(id: string) {
-    setFiltro((f) => (f.includes(id) ? f.filter((x) => x !== id) : [...f, id]))
+  function filtrarSala(id: string) {
+    setFiltro((f) => selecionarSala(f, salasAtivas.map((s) => s.id), id))
   }
+
+  const filtrada = filtro.length < salasAtivas.length
 
   return (
     <div className="grid gap-3">
@@ -217,12 +220,15 @@ export function Agenda(props: {
               <button
                 key={s.id}
                 type="button"
-                onClick={() => alternarSala(s.id)}
+                onClick={() => filtrarSala(s.id)}
+                title={on && filtrada ? 'Clique para mostrar todas as salas' : `Mostrar só ${s.nome}`}
                 className={cn(
-                  'flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium transition-colors',
-                  on ? 'bg-background shadow-sm' : 'bg-muted/50 text-muted-foreground line-through opacity-70',
+                  'flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium transition-colors hover:bg-muted',
+                  filtrada && on && 'border-foreground bg-background shadow-sm ring-1 ring-foreground',
+                  filtrada && !on && 'text-muted-foreground opacity-60',
+                  !filtrada && 'bg-background shadow-sm',
                 )}
-                aria-pressed={on}
+                aria-pressed={filtrada && on}
               >
                 <span className="size-2.5 rounded-full" style={{ background: s.cor }} />
                 {s.nome}
