@@ -16,6 +16,14 @@ describe('modo demonstração', () => {
     expect(isDemoMode()).toBe(true)
   })
 
+  test('também liga com NEXT_PUBLIC_DEMO_MODE=true (embutida no build, funciona no runtime Edge)', () => {
+    delete process.env.DEMO_MODE
+    process.env.NEXT_PUBLIC_DEMO_MODE = 'true'
+    expect(isDemoMode()).toBe(true)
+    process.env.NEXT_PUBLIC_DEMO_MODE = 'false'
+    expect(isDemoMode()).toBe(false)
+  })
+
   test('credenciais dos usuários de teste do seed', () => {
     delete process.env.DEMO_PASSWORD
     expect(demoCredentials('admin')).toEqual({ email: 'admin@teste.local', password: 'senha123' })

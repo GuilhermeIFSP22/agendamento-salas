@@ -11,7 +11,8 @@ const DEMO_EMAILS: Record<Role, string> = {
  * como o administrador de teste, sem tela de login. Ative com DEMO_MODE=true.
  */
 export function isDemoMode(): boolean {
-  return process.env.DEMO_MODE === 'true'
+  // NEXT_PUBLIC_* é embutida no build (necessário no middleware Edge do Netlify).
+  return process.env.NEXT_PUBLIC_DEMO_MODE === 'true' || process.env.DEMO_MODE === 'true'
 }
 
 export function demoCredentials(role: Role): { email: string; password: string } {
