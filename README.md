@@ -1,36 +1,137 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Agendamento de Salas Comerciais
 
-## Getting Started
+Sistema web para reservar salas comerciais e analisar como elas são usadas.
 
-First, run the development server:
+- **Agenda interativa**: arraste para criar, arraste o bloco para remarcar, estique para mudar a duração e clique para editar ou cancelar. Tem visões de dia (com uma coluna por sala), semana, mês e lista, e atualiza em tempo real.
+- **Dois perfis**: *administrador* (acessa tudo) e *básico* (usa apenas a agenda e altera só as próprias reservas futuras ou em andamento).
+- **Dashboards (só administrador)**: taxa de ocupação, ocupação por sala, mapa de calor dia × hora, evolução no tempo e ranking de clientes.
+- **Administração**: salas, clientes, horário de funcionamento (com histórico de versões), dias de fechamento, intervalo da agenda e usuários (convite por e-mail).
+
+As regras críticas ficam no banco (Postgres/Supabase) e valem mesmo que alguém tente burlar a interface:
+- não há duas reservas sobrepostas na mesma sala;
+- nada é reservado fora do horário ou em dia de fechamento;
+- reservas passadas só podem ser alteradas por administradores;
+- cada reserva tem histórico de alterações;
+- as permissões por perfil são aplicadas com RLS.
+
+**Stack:** Next.js 16 (App Router) · Supabase (Postgres, Auth, Realtime) · Tailwind + shadcn/ui · react-big-calendar · Recharts · Vercel.
+
+---
+
+## 1. Pré-requisitos
+
+- Node.js 20.9 ou superior
+- Uma conta no [Supabase](https://supabase.com) e outra na [Vercel](https://vercel.com)
+- O seu domínio
+
+## 2. Criar o projeto no Supabase
+
+1. No painel do Supabase, clique em **New project**. Escolha a região **South America (São Paulo)** e guarde a senha do banco.
+2. Aplique as migrations, que criam as tabelas, as regras, as permissões e as funções dos dashboards. Escolha **uma** das opções:
+   - **Pelo terminal (recomendado):**
+     ```bash
+     npx supabase login
+     npx supabase link --project-ref SEU_PROJECT_REF   # o ref aparece na URL do painel
+     npm run db:push
+     ```
+   - **Pelo painel:** abra o **SQL Editor** e execute, **na ordem**, o conteúdo de cada arquivo de `supabase/migrations/` (do `…000001` ao `…000005`).
+3. Em **Authentication → Sign In / Providers**:
+   - mantenha **Email** habilitado;
+   - **desative "Allow new users to sign up"**. Neste sistema, os usuários entram só por convite.
+4. Em **Authentication → URL Configuration**:
+   - **Site URL:** `https://SEU-DOMINIO`
+   - **Redirect URLs:** `https://SEU-DOMINIO/auth/callback` e, para desenvolvimento, `http://localhost:3000/auth/callback`
+5. Em **Project Settings → API**, copie a **Project URL**, a **anon public key** e a **service_role key**. A service_role key é secreta: nunca a exponha no navegador nem a coloque no git.
+
+### Dados fictícios para teste (opcional)
+
+O arquivo `supabase/seed.sql` cria:
+- 6 salas e 12 clientes;
+- cerca de 4 meses de reservas fictícias;
+- um feriado;
+- dois logins de teste:
+
+| E-mail | Senha | Perfil |
+|---|---|---|
+| `admin@teste.local` | `senha123` | administrador |
+| `basico@teste.local` | `senha123` | básico |
+
+Para usar, execute o conteúdo do arquivo no **SQL Editor**.
+
+> ⚠️ **Antes de colocar o sistema em uso real, apague esses dois usuários** em *Authentication → Users*, porque as senhas são fracas e públicas. Se quiser começar com o banco limpo, apague também as reservas, os clientes e as salas fictícias. Uma alternativa melhor é usar um projeto Supabase separado só para testes.
+
+### Primeiro administrador (sem usar o seed)
+
+1. Em **Authentication → Users → Invite user**, convide o seu e-mail.
+2. Aceite o convite pelo link recebido e defina sua senha.
+3. No **SQL Editor**, execute:
+   ```sql
+   update public.profiles set role = 'admin' where email = 'seu-email@exemplo.com';
+   ```
+
+Depois disso, convide os demais usuários pelo próprio sistema, em **Administração → Usuários**.
+
+## 3. Rodar localmente
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm install
+cp .env.example .env.local   # preencha com os dados do passo 2.5
+npm run dev                  # http://localhost:3000
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+| Variável | Valor |
+|---|---|
+| `NEXT_PUBLIC_SUPABASE_URL` | Project URL |
+| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | anon public key |
+| `SUPABASE_SERVICE_ROLE_KEY` | service_role key (usada só no servidor, para enviar convites) |
+| `NEXT_PUBLIC_SITE_URL` | `http://localhost:3000` em dev; `https://SEU-DOMINIO` em produção |
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## 4. Publicar na Vercel com o seu domínio
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+1. Suba o repositório para o GitHub, GitLab ou Bitbucket.
+2. Na Vercel, clique em **Add New → Project** e importe o repositório. O framework Next.js é detectado automaticamente.
+3. Em **Environment Variables**, cadastre as 4 variáveis da tabela acima, com `NEXT_PUBLIC_SITE_URL=https://SEU-DOMINIO`.
+4. Clique em **Deploy**.
+5. Em **Settings → Domains**, adicione o seu domínio e crie no seu provedor de DNS os registros que a Vercel indicar:
+   - um registro `A` para o domínio raiz;
+   - ou um `CNAME` para um subdomínio como `salas.seudominio.com.br`.
+6. Confira se a **Site URL** e as **Redirect URLs** do Supabase (passo 2.4) usam exatamente esse domínio.
 
-## Learn More
+## 5. Testes
 
-To learn more about Next.js, take a look at the following resources:
+```bash
+npm test          # todos os testes (unitários e regras do banco)
+npm run test:db   # só as regras do banco
+```
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+Os testes do banco usam o **PGlite**, um Postgres que roda dentro do Node, então dispensam Docker. Eles aplicam as mesmas migrations de `supabase/migrations/` sobre um stub mínimo do ambiente Supabase (`tests/db/supabase-stub.sql`).
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## 6. Tipos do banco (opcional)
 
-## Deploy on Vercel
+Para gerar os tipos TypeScript a partir do seu projeto, execute:
+```bash
+SUPABASE_PROJECT_ID=SEU_PROJECT_REF npm run db:types
+```
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+## Como a ocupação é calculada
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+**Taxa de ocupação** = horas reservadas confirmadas ÷ horas de funcionamento disponíveis, no período e nas salas filtradas.
+
+As horas disponíveis de cada dia seguem a **versão do horário vigente naquele dia** e:
+- descontam os dias de fechamento;
+- contam cada sala só nos dias em que ela existia e estava ativa.
+
+Reservas canceladas não contam como uso, mas entram na **taxa de cancelamento**. Todos os horários são tratados no fuso **America/Sao_Paulo**.
+
+## Estrutura
+
+```
+supabase/migrations/   schema, regras, RLS, RPCs administrativas e métricas
+supabase/seed.sql      dados fictícios
+src/proxy.ts           sessão + controle de acesso por perfil
+src/app/(auth)/        login, recuperação e definição de senha
+src/app/(app)/         agenda, dashboard e administração
+src/components/        agenda, dashboard, admin e ui (shadcn)
+src/lib/               regras compartilhadas (permissões, fuso, períodos, erros)
+tests/                 testes unitários (tests/lib) e do banco (tests/db)
+```
