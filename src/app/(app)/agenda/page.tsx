@@ -5,7 +5,9 @@ import type { Cliente, HorarioVersao, Sala } from '@/lib/types/domain'
 
 export const metadata = { title: 'Agenda · Salas' }
 
-export default async function AgendaPage() {
+export default async function AgendaPage(props: PageProps<'/agenda'>) {
+  const sp = await props.searchParams
+  const dataParam = typeof sp.data === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(sp.data) ? sp.data : null
   const profile = await requireProfile()
   const supabase = await createServerClient()
   const [salas, clientes, horarios, fechamentos, config] = await Promise.all([
@@ -24,6 +26,7 @@ export default async function AgendaPage() {
       horarios={(horarios.data ?? []) as HorarioVersao[]}
       fechamentos={(fechamentos.data ?? []).map((f) => f.data as string)}
       granularidade={config.data?.granularidade_min ?? 30}
+      dataInicial={dataParam}
     />
   )
 }

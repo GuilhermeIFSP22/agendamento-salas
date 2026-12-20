@@ -71,13 +71,16 @@ export function Agenda(props: {
   horarios: HorarioVersao[]
   fechamentos: string[]
   granularidade: number
+  dataInicial?: string | null
 }) {
   const supabase = useMemo(() => createBrowserClient(), [])
   const salasAtivas = useMemo(() => props.salas.filter((s) => s.ativa), [props.salas])
   const [reservas, setReservas] = useState<Reserva[]>([])
   const [clientes, setClientes] = useState(props.clientes)
   const [view, setView] = useState<AgendaView>('day')
-  const [date, setDate] = useState<Date>(() => agoraSP())
+  const [date, setDate] = useState<Date>(() =>
+    props.dataInicial ? parse(props.dataInicial, 'yyyy-MM-dd', new Date()) : agoraSP(),
+  )
   const [filtro, setFiltro] = useState<string[]>(() => salasAtivas.map((s) => s.id))
   const [draft, setDraft] = useState<ReservaDraft | null>(null)
   const [aberta, setAberta] = useState<Reserva | null>(null)
