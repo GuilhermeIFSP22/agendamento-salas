@@ -1,6 +1,7 @@
 import { createServerClient } from '@supabase/ssr'
 import { NextResponse, type NextRequest } from 'next/server'
 import { canAccess, type Role } from '@/lib/auth/access'
+import { demoCredentials, isDemoMode } from '@/lib/demo'
 
 /** Renova a sessão do Supabase e aplica as regras de acesso por perfil. */
 export async function updateSession(request: NextRequest): Promise<NextResponse> {
@@ -18,8 +19,15 @@ export async function updateSession(request: NextRequest): Promise<NextResponse>
     },
   })
 
+  const { pathname } = request.nextUrl
   const { data } = await supabase.auth.getClaims()
-  const userId = data?.claims?.sub ?? null
+  let userId = data?.claims?.sub ?? null
+
+  // Modo demonstração: entra automaticamente como o administrador de teste.
+  if (!userId && isDemoMode() && !pathname.startsWith('/auth') && !pathname.startsWith('/demo')) {
+    const { data: login } = await supabase.auth.signInWithPassword(demoCredentials('admin'))
+    userId = login.user?.id ?? null
+  }
 
   let role: Role | null = null
   if (userId) {
@@ -27,7 +35,6 @@ export async function updateSession(request: NextRequest): Promise<NextResponse>
     if (profile?.ativo) role = profile.role as Role
   }
 
-  const { pathname } = request.nextUrl
   const decision = canAccess(pathname, role)
 
   const redirectTo = (path: string) => {

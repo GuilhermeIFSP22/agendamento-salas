@@ -5,6 +5,7 @@ import { z } from 'zod'
 import { comAdmin, type AdminResult } from '@/lib/admin/guard'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { mapDbError } from '@/lib/reservas/errors'
+import { isDemoMode } from '@/lib/demo'
 
 const conviteSchema = z.object({
   email: z.email('E-mail inválido.'),
@@ -14,6 +15,7 @@ const conviteSchema = z.object({
 
 export async function convidarUsuario(input: z.input<typeof conviteSchema>): Promise<AdminResult> {
   return comAdmin(async ({ supabase }) => {
+    if (isDemoMode()) return { ok: false, error: 'Convites estão desativados no modo demonstração.' }
     const p = conviteSchema.safeParse(input)
     if (!p.success) return { ok: false, error: p.error.issues[0]?.message ?? 'Dados inválidos.' }
     const site = process.env.NEXT_PUBLIC_SITE_URL ?? 'http://localhost:3000'

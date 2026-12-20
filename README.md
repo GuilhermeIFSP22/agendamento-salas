@@ -124,6 +124,14 @@ npx netlify-cli deploy --build --prod
 
 Depois do deploy, coloque a URL `https://SEU-SITE.netlify.app` no Supabase, como **Site URL** e como Redirect URL `https://SEU-SITE.netlify.app/auth/callback` (passo 2.4). Os links de convite e de recuperação de senha dependem disso.
 
+### Modo demonstração (ambiente de teste sem tela de login)
+
+Com a variável **`DEMO_MODE=true`**, quem abre o site entra automaticamente como o administrador de teste do seed (`admin@teste.local`). Uma faixa no topo permite **ver como usuário básico** e voltar. Nesse modo, o botão "Sair" some e os convites por e-mail ficam desativados.
+
+- É preciso ter rodado o `supabase/seed.sql`, que cria os usuários de teste.
+- **Qualquer pessoa com o link vira administradora dos dados de teste.** Use somente num projeto Supabase de teste, nunca com dados reais.
+- Para voltar ao login normal, remova a variável (ou defina `DEMO_MODE=false`) e faça um novo deploy.
+
 ## 5. Testes
 
 ```bash
