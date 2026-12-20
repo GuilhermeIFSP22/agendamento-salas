@@ -8,10 +8,10 @@ import 'react-big-calendar/lib/addons/dragAndDrop/styles.css'
 import { addHours, format, getDay, parse, setHours, startOfDay, startOfWeek } from 'date-fns'
 import { ptBR } from 'date-fns/locale'
 import { toast } from 'sonner'
-import { Input } from '@/components/ui/input'
 import { Button } from '@/components/ui/button'
 import { ReservaModal, type ReservaDraft } from './ReservaModal'
 import { ReservaPainel } from './ReservaPainel'
+import { AgendaFiltros } from './AgendaFiltros'
 import { criarListaView } from './ListaView'
 import { atualizarReserva } from '@/app/(app)/agenda/actions'
 import { createBrowserClient } from '@/lib/supabase/client'
@@ -29,7 +29,6 @@ import {
 import { canCreateAt, canEditReserva } from '@/lib/reservas/permissions'
 import type { Cliente, HorarioVersao, Profile, Reserva, Sala } from '@/lib/types/domain'
 import { cn } from '@/lib/utils'
-import { selecionarSala } from '@/lib/filtros'
 import './agenda.css'
 
 const localizer = dateFnsLocalizer({
@@ -86,6 +85,7 @@ export function Agenda(props: {
   const [filtro, setFiltro] = useState<string[]>(() => salasAtivas.map((s) => s.id))
   const [draft, setDraft] = useState<ReservaDraft | null>(null)
   const [aberta, setAberta] = useState<Reserva | null>(null)
+  const [painelAberto, setPainelAberto] = useState(false)
   const chave = `${view}|${date.toDateString()}`
   const [carregadoPara, setCarregadoPara] = useState<string | null>(null)
   const carregando = carregadoPara !== chave
@@ -209,63 +209,42 @@ export function Agenda(props: {
     return m < ah * 60 + am || m >= fh * 60 + fm
   }
 
-  function filtrarSala(id: string) {
-    setFiltro((f) => selecionarSala(f, salasAtivas.map((s) => s.id), id))
+  function abrirNovaReserva() {
+    const base = setHours(startOfDay(date), Math.max(grade.min.getHours(), 9))
+    novaReserva({ start: base, end: addHours(base, 1), slots: [], action: 'click' })
   }
 
-  const filtrada = filtro.length < salasAtivas.length
+  const painel = (
+    <AgendaFiltros
+      date={date}
+      intervalo={visibleRange(view, date)}
+      salas={salasAtivas}
+      filtro={filtro}
+      horarios={props.horarios}
+      fechamentos={props.fechamentos}
+      onFiltro={setFiltro}
+      onIr={(d, v) => {
+        setDate(d)
+        if (v) setView(v)
+        setPainelAberto(false)
+      }}
+      onNova={abrirNovaReserva}
+    />
+  )
 
   return (
-    <div className="grid gap-3">
-      <div className="flex flex-wrap items-center gap-2">
-        <div className="flex flex-wrap gap-1.5">
-          {salasAtivas.map((s) => {
-            const on = filtro.includes(s.id)
-            return (
-              <button
-                key={s.id}
-                type="button"
-                onClick={() => filtrarSala(s.id)}
-                title={on && filtrada ? 'Clique para mostrar todas as salas' : `Mostrar só ${s.nome}`}
-                className={cn(
-                  'flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium transition-colors hover:bg-muted',
-                  filtrada && on && 'border-foreground bg-background shadow-sm ring-1 ring-foreground',
-                  filtrada && !on && 'text-muted-foreground opacity-60',
-                  !filtrada && 'bg-background shadow-sm',
-                )}
-                aria-pressed={filtrada && on}
-              >
-                <span className="size-2.5 rounded-full" style={{ background: s.cor }} />
-                {s.nome}
-              </button>
-            )
-          })}
-          {filtro.length !== salasAtivas.length && (
-            <Button variant="ghost" size="xs" onClick={() => setFiltro(salasAtivas.map((s) => s.id))}>
-              Mostrar todas
-            </Button>
-          )}
-        </div>
-        <div className="ml-auto flex items-center gap-2">
-          {carregando && <span className="text-xs text-muted-foreground">Carregando…</span>}
-          <Input
-            type="date"
-            aria-label="Ir para data"
-            className="w-40"
-            value={format(date, 'yyyy-MM-dd')}
-            onChange={(e) => e.target.value && setDate(parse(e.target.value, 'yyyy-MM-dd', new Date()))}
-          />
-          <Button
-            onClick={() => {
-              const base = setHours(startOfDay(date), Math.max(grade.min.getHours(), 9))
-              novaReserva({ start: base, end: addHours(base, 1), slots: [], action: 'click' })
-            }}
-          >
-            Nova reserva
-          </Button>
-        </div>
+    <div className="grid gap-3 lg:grid-cols-[260px_minmax(0,1fr)] lg:items-start">
+      <div className="flex items-center gap-2 lg:hidden">
+        <Button variant="outline" size="sm" onClick={() => setPainelAberto((a) => !a)} aria-expanded={painelAberto}>
+          Filtros{filtro.length < salasAtivas.length ? ` (${filtro.length}/${salasAtivas.length} salas)` : ''}
+        </Button>
+        <Button size="sm" onClick={abrirNovaReserva}>Nova reserva</Button>
+        {carregando && <span className="text-xs text-muted-foreground">Carregando…</span>}
       </div>
+      <div className={cn('lg:sticky lg:top-18', !painelAberto && 'hidden lg:block')}>{painel}</div>
 
+      <div className="grid gap-2">
+      {carregando && <span className="hidden text-xs text-muted-foreground lg:block">Carregando…</span>}
       <div className="agenda-wrapper rounded-xl border bg-background p-2 shadow-sm">
         <DnDCalendar
           localizer={localizer}
@@ -277,7 +256,7 @@ export function Agenda(props: {
           onView={(v) => setView(v as AgendaView)}
           date={date}
           onNavigate={(d) => setDate(d)}
-          resources={view === 'day' ? resources : undefined}
+          resources={view === 'day' && resources.length > 0 ? resources : undefined}
           resourceIdAccessor={(s) => s.id}
           resourceTitleAccessor={(s) => s.nome}
           min={grade.min}
@@ -317,6 +296,8 @@ export function Agenda(props: {
             return `${e.title} · ${sala}`
           }}
         />
+      </div>
+
       </div>
 
       <ReservaModal
