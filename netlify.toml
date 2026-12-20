@@ -1,0 +1,7 @@
+# Deploy no Netlify (o adaptador oficial de Next.js é aplicado automaticamente).
+[build]
+  command = "npm run build"
+  publish = ".next"
+
+[build.environment]
+  NODE_VERSION = "22"

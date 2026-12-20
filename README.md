@@ -105,6 +105,25 @@ npm run dev                  # http://localhost:3000
    - ou um `CNAME` para um subdomínio como `salas.seudominio.com.br`.
 6. Confira se a **Site URL** e as **Redirect URLs** do Supabase (passo 2.4) usam exatamente esse domínio, e se os modelos de e-mail do passo 2.5 foram ajustados.
 
+### Alternativa: Netlify (bom para um ambiente de teste)
+
+O `netlify.toml` já está no projeto. O Netlify aplica sozinho o adaptador de Next.js.
+
+**Pelo terminal (sem precisar de repositório remoto):**
+```bash
+npx netlify-cli login          # abre o navegador para você entrar na sua conta
+npx netlify-cli init           # cria/vincula o site (escolha "Create & configure a new project")
+npx netlify-cli env:set NEXT_PUBLIC_SUPABASE_URL "..."
+npx netlify-cli env:set NEXT_PUBLIC_SUPABASE_ANON_KEY "..."
+npx netlify-cli env:set SUPABASE_SERVICE_ROLE_KEY "..."
+npx netlify-cli env:set NEXT_PUBLIC_SITE_URL "https://SEU-SITE.netlify.app"
+npx netlify-cli deploy --build --prod
+```
+
+**Pelo painel:** envie o repositório ao GitHub e use **Add new site → Import an existing project**. Depois cadastre as 4 variáveis em **Site configuration → Environment variables**.
+
+Depois do deploy, coloque a URL `https://SEU-SITE.netlify.app` no Supabase, como **Site URL** e como Redirect URL `https://SEU-SITE.netlify.app/auth/callback` (passo 2.4). Os links de convite e de recuperação de senha dependem disso.
+
 ## 5. Testes
 
 ```bash
