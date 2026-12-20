@@ -77,7 +77,8 @@ declare
 begin
   -- Passado: só admin cria/altera reservas que já terminaram.
   if v_uid is not null and not public.is_admin() then
-    if (tg_op = 'INSERT' and new.fim < now()) or (tg_op = 'UPDATE' and old.fim < now()) then
+    if (tg_op = 'INSERT' and new.fim < now())
+       or (tg_op = 'UPDATE' and (old.fim < now() or new.fim < now())) then
       raise exception 'PASSADO_SOMENTE_ADMIN' using errcode = 'P0001';
     end if;
   end if;

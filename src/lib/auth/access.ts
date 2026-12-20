@@ -1,7 +1,7 @@
 export type Role = 'admin' | 'basic'
 export type AccessDecision = 'ok' | 'login' | 'forbidden'
 
-const PUBLIC_ROUTES = ['/login', '/recuperar-senha', '/nova-senha', '/auth/callback']
+const PUBLIC_ROUTES = ['/login', '/recuperar-senha', '/nova-senha', '/auth/callback', '/auth/confirmar']
 const ADMIN_ROUTES = ['/dashboard', '/admin']
 
 const matches = (pathname: string, base: string) => pathname === base || pathname.startsWith(`${base}/`)

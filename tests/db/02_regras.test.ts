@@ -118,6 +118,24 @@ describe('reservas no passado', () => {
     ).resolves.toBeTruthy()
   })
 
+  test('básico não move a própria reserva futura para o passado', async () => {
+    const id = await reservaAs(basico, `${D} 10:00-03`, `${D} 11:00-03`)
+    await expect(
+      as(db, basico, (tx) =>
+        tx.query(`update reservas set inicio = $2, fim = $3 where id = $1`, [id, '2025-03-04 10:00-03', '2025-03-04 11:00-03']),
+      ),
+    ).rejects.toMatchObject({ message: 'PASSADO_SOMENTE_ADMIN' })
+  })
+
+  test('admin move reserva para o passado', async () => {
+    const id = await reservaAs(admin, `${D} 10:00-03`, `${D} 11:00-03`)
+    await expect(
+      as(db, admin, (tx) =>
+        tx.query(`update reservas set inicio = $2, fim = $3 where id = $1`, [id, '2025-03-04 10:00-03', '2025-03-04 11:00-03']),
+      ),
+    ).resolves.toBeTruthy()
+  })
+
   test('básico não cancela reserva já encerrada', async () => {
     const id = await insertRaw('2020-03-03 10:00-03', '2020-03-03 11:00-03', basico)
     await expect(

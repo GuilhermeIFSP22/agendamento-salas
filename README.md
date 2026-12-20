@@ -41,7 +41,15 @@ As regras críticas ficam no banco (Postgres/Supabase) e valem mesmo que alguém
 4. Em **Authentication → URL Configuration**:
    - **Site URL:** `https://SEU-DOMINIO`
    - **Redirect URLs:** `https://SEU-DOMINIO/auth/callback` e, para desenvolvimento, `http://localhost:3000/auth/callback`
-5. Em **Project Settings → API**, copie a **Project URL**, a **anon public key** e a **service_role key**. A service_role key é secreta: nunca a exponha no navegador nem a coloque no git.
+5. **(Recomendado) Modelos de e-mail.** Em **Authentication → Emails → Templates**, troque o link dos modelos abaixo:
+
+   | Modelo | Link do botão |
+   |---|---|
+   | **Invite user** | `{{ .SiteURL }}/auth/callback?token_hash={{ .TokenHash }}&type=invite&next=/nova-senha` |
+   | **Reset password** | `{{ .SiteURL }}/auth/callback?token_hash={{ .TokenHash }}&type=recovery&next=/nova-senha` |
+
+   O sistema também aceita os modelos padrão, pela página `/auth/confirmar`. Ainda assim, o link com `token_hash` é mais robusto: funciona mesmo quando a pessoa abre o e-mail em outro navegador ou dispositivo.
+6. Em **Project Settings → API**, copie a **Project URL**, a **anon public key** e a **service_role key**. A service_role key é secreta: nunca a exponha no navegador nem a coloque no git.
 
 ### Dados fictícios para teste (opcional)
 
@@ -75,7 +83,7 @@ Depois disso, convide os demais usuários pelo próprio sistema, em **Administra
 
 ```bash
 npm install
-cp .env.example .env.local   # preencha com os dados do passo 2.5
+cp .env.example .env.local   # preencha com os dados do passo 2.6
 npm run dev                  # http://localhost:3000
 ```
 
@@ -95,7 +103,7 @@ npm run dev                  # http://localhost:3000
 5. Em **Settings → Domains**, adicione o seu domínio e crie no seu provedor de DNS os registros que a Vercel indicar:
    - um registro `A` para o domínio raiz;
    - ou um `CNAME` para um subdomínio como `salas.seudominio.com.br`.
-6. Confira se a **Site URL** e as **Redirect URLs** do Supabase (passo 2.4) usam exatamente esse domínio.
+6. Confira se a **Site URL** e as **Redirect URLs** do Supabase (passo 2.4) usam exatamente esse domínio, e se os modelos de e-mail do passo 2.5 foram ajustados.
 
 ## 5. Testes
 
