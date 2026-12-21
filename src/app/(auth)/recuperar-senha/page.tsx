@@ -9,7 +9,7 @@ export default function RecuperarSenhaPage() {
       submit="Enviar link"
       action={recuperarSenha}
       fields={[{ name: 'email', label: 'E-mail', type: 'email', autoComplete: 'email' }]}
-      footer={{ href: '/login', label: 'Voltar ao login' }}
+      footer={[{ href: '/login', label: 'Voltar ao login' }]}
     />
   )
 }

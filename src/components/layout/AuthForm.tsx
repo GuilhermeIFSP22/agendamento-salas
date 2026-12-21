@@ -16,7 +16,9 @@ export function AuthForm(props: {
   submit: string
   fields: Field[]
   action: (s: FormState, f: FormData) => Promise<FormState>
-  footer?: { href: string; label: string }
+  footer?: { href: string; label: string }[]
+  /** Campo invisível contra robôs: se vier preenchido, a action descarta o envio. */
+  honeypot?: boolean
 }) {
   const [state, formAction, pending] = useActionState(props.action, {})
   return (
@@ -33,16 +35,19 @@ export function AuthForm(props: {
               <Input id={f.name} name={f.name} type={f.type} autoComplete={f.autoComplete} required />
             </div>
           ))}
+          {props.honeypot && (
+            <input name="site" type="text" tabIndex={-1} autoComplete="off" aria-hidden className="hidden" defaultValue="" />
+          )}
           {state.error && <p className="text-sm text-destructive">{state.error}</p>}
           {state.message && <p className="text-sm text-muted-foreground">{state.message}</p>}
           <Button type="submit" disabled={pending} className="w-full">
             {pending ? 'Aguarde…' : props.submit}
           </Button>
-          {props.footer && (
-            <Link href={props.footer.href} className="text-center text-sm text-muted-foreground hover:underline">
-              {props.footer.label}
+          {props.footer?.map((f) => (
+            <Link key={f.href} href={f.href} className="text-center text-sm text-muted-foreground hover:underline">
+              {f.label}
             </Link>
-          )}
+          ))}
         </form>
       </CardContent>
     </Card>

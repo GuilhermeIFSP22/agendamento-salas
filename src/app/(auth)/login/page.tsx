@@ -12,7 +12,10 @@ export default function LoginPage() {
         { name: 'email', label: 'E-mail', type: 'email', autoComplete: 'email' },
         { name: 'senha', label: 'Senha', type: 'password', autoComplete: 'current-password' },
       ]}
-      footer={{ href: '/recuperar-senha', label: 'Esqueci minha senha' }}
+      footer={[
+        { href: '/recuperar-senha', label: 'Esqueci minha senha' },
+        { href: '/solicitar-acesso', label: 'Não tem acesso? Solicite aqui' },
+      ]}
     />
   )
 }
