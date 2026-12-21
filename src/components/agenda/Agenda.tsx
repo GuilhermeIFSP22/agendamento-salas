@@ -15,7 +15,7 @@ import { AgendaFiltros } from './AgendaFiltros'
 import { salasVisiveis } from '@/lib/agenda-filtros'
 import { criarListaView } from './ListaView'
 import { atualizarReserva } from '@/app/(app)/agenda/actions'
-import { primeiraSalaLivre, temConflito } from '@/lib/reservas/conflito'
+import { selecaoBateEmReserva, temConflito } from '@/lib/reservas/conflito'
 import { createBrowserClient } from '@/lib/supabase/client'
 import {
   agoraSP,
@@ -241,10 +241,6 @@ export function Agenda(props: {
   const salasDaSelecao = (resourceId: unknown) =>
     resourceId ? [resourceId as string] : (resources.length ? resources : salasAtivas).map((s) => s.id)
 
-  // Enquanto arrasta para selecionar, a seleção não avança sobre horário já reservado.
-  const podeSelecionar = ({ start, end, resourceId }: { start: Date; end: Date; resourceId?: unknown }) =>
-    view === 'month' || primeiraSalaLivre(events, salasDaSelecao(resourceId), start, end) !== null
-
   function novaReserva(slot: SlotInfo, checarConflito = true) {
     const mesDia = view === 'month'
     const inicio = mesDia ? setHours(startOfDay(slot.start), Math.max(grade.min.getHours(), 9)) : slot.start
@@ -258,17 +254,13 @@ export function Agenda(props: {
       toast.error('Nenhuma sala ativa cadastrada.')
       return
     }
+    // Arrastou (ou clicou) sobre um horário ocupado: nem abre o formulário.
     // No mês e pelo botão "Nova reserva" o formulário já oferece só horários livres.
-    const sala = mesDia || !checarConflito ? candidatas[0] : primeiraSalaLivre(events, candidatas, inicio, fim)
-    if (!sala) {
-      toast.error(
-        candidatas.length === 1
-          ? 'Esse horário já está reservado nesta sala.'
-          : 'Esse horário já está reservado em todas as salas exibidas.',
-      )
+    if (!mesDia && checarConflito && selecaoBateEmReserva(events, candidatas, inicio, fim)) {
+      toast.error('Esse horário já está reservado.')
       return
     }
-    setDraft({ sala_id: sala, inicio, fim, titulo: '', cliente_id: null, observacoes: null })
+    setDraft({ sala_id: candidatas[0], inicio, fim, titulo: '', cliente_id: null, observacoes: null })
   }
 
   function editar(r: Reserva) {
@@ -367,7 +359,6 @@ export function Agenda(props: {
           resizableAccessor={(e) => e.editable}
           onEventDrop={salvarMovimento}
           onEventResize={salvarMovimento}
-          onSelecting={podeSelecionar}
           onSelectSlot={(slot) => novaReserva(slot)}
           onSelectEvent={(e) => e.reserva && setAberta(e.reserva)}
           eventPropGetter={(e) => ({

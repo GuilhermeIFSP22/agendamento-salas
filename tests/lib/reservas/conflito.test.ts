@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { primeiraSalaLivre, temConflito } from '@/lib/reservas/conflito'
+import { selecaoBateEmReserva, temConflito } from '@/lib/reservas/conflito'
 
 const h = (hora: number, min = 0) => new Date(2026, 11, 23, hora, min)
 const bloco = (id: string, sala: string, ini: Date, fim: Date) => ({ id, resourceId: sala, start: ini, end: fim })
@@ -36,13 +36,18 @@ describe('temConflito', () => {
   })
 })
 
-describe('primeiraSalaLivre', () => {
-  test('devolve a primeira sala, na ordem dada, livre no intervalo', () => {
-    expect(primeiraSalaLivre(eventos, ['A', 'B', 'C'], h(10), h(11))).toBe('C')
-    expect(primeiraSalaLivre(eventos, ['A', 'B', 'C'], h(11), h(12))).toBe('B')
+describe('selecaoBateEmReserva', () => {
+  test('arrasto que passa por cima de um bloco de qualquer sala exibida é recusado', () => {
+    expect(selecaoBateEmReserva(eventos, ['A', 'B', 'C'], h(9), h(10, 30))).toBe(true)
+    expect(selecaoBateEmReserva(eventos, ['B', 'C'], h(10, 30), h(12))).toBe(true)
   })
 
-  test('devolve null quando todas estão ocupadas', () => {
-    expect(primeiraSalaLivre(eventos, ['A', 'B'], h(10), h(11))).toBeNull()
+  test('arrasto num horário livre em todas as salas exibidas é aceito', () => {
+    expect(selecaoBateEmReserva(eventos, ['A', 'B', 'C'], h(12), h(13))).toBe(false)
+    expect(selecaoBateEmReserva(eventos, ['A', 'B', 'C'], h(8), h(10))).toBe(false)
+  })
+
+  test('só considera as salas exibidas', () => {
+    expect(selecaoBateEmReserva(eventos, ['C'], h(10), h(12))).toBe(false)
   })
 })

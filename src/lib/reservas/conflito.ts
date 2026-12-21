@@ -11,7 +11,10 @@ export function temConflito(eventos: BlocoAgenda[], salaId: string, inicio: Date
   )
 }
 
-/** Primeira sala de `salas` (na ordem dada) livre em [inicio, fim), ou null se todas estiverem ocupadas. */
-export function primeiraSalaLivre(eventos: BlocoAgenda[], salas: string[], inicio: Date, fim: Date): string | null {
-  return salas.find((s) => !temConflito(eventos, s, inicio, fim)) ?? null
+/**
+ * A seleção arrastada na grade passa por cima de algum bloco das salas exibidas? Na visão Dia é a
+ * coluna da sala; na Semana, todas as salas dividem a coluna, então qualquer bloco visível conta.
+ */
+export function selecaoBateEmReserva(eventos: BlocoAgenda[], salas: string[], inicio: Date, fim: Date): boolean {
+  return salas.some((s) => temConflito(eventos, s, inicio, fim))
 }
