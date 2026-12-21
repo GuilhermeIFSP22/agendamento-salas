@@ -12,6 +12,7 @@ const salaSchema = z.object({
   capacidade: z.coerce.number().int().positive('Capacidade deve ser positiva.').nullable(),
   descricao: z.string().trim().max(500).nullable(),
   cor: z.string().regex(/^#[0-9a-fA-F]{6}$/, 'Cor inválida.'),
+  categoria: z.enum(['locatario', 'sublocatario'], 'Categoria inválida.'),
 })
 
 export type SalaInput = z.input<typeof salaSchema>
@@ -26,6 +27,7 @@ export async function salvarSala(input: SalaInput): Promise<AdminResult> {
       : await supabase.from('salas').insert(dados)
     if (error) return { ok: false, error: mapDbError(error) }
     revalidatePath('/admin/salas')
+    revalidatePath('/agenda')
     return { ok: true, data: null }
   })
 }

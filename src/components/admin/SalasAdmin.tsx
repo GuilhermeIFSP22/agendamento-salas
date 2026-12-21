@@ -8,11 +8,13 @@ import { Card, CardContent } from '@/components/ui/card'
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { NativeSelect } from '@/components/ui/native-select'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { Textarea } from '@/components/ui/textarea'
 import { ReservasAfetadasDialog } from './ReservasAfetadasDialog'
 import { desativarSala, reativarSala, salvarSala, type SalaInput } from '@/app/(app)/admin/salas/actions'
 import type { ReservaAfetada } from '@/lib/admin/guard'
+import { ROTULO_CATEGORIA } from '@/lib/acesso/categoria'
 import type { Sala } from '@/lib/types/domain'
 
 const CORES = ['#2563eb', '#16a34a', '#dc2626', '#9333ea', '#ea580c', '#0891b2', '#ca8a04', '#db2777', '#4f46e5', '#0d9488']
@@ -46,7 +48,7 @@ export function SalasAdmin({ salas }: { salas: Sala[] }) {
     <Card>
       <CardContent className="grid gap-3">
         <div className="flex justify-end">
-          <Button onClick={() => setEdit({ nome: '', capacidade: null, descricao: null, cor: CORES[salas.length % CORES.length] })}>
+          <Button onClick={() => setEdit({ nome: '', capacidade: null, descricao: null, cor: CORES[salas.length % CORES.length], categoria: 'locatario' })}>
             Nova sala
           </Button>
         </div>
@@ -54,6 +56,7 @@ export function SalasAdmin({ salas }: { salas: Sala[] }) {
           <TableHeader>
             <TableRow>
               <TableHead>Sala</TableHead>
+              <TableHead>Categoria</TableHead>
               <TableHead className="text-right">Capacidade</TableHead>
               <TableHead className="hidden md:table-cell">Descrição</TableHead>
               <TableHead>Status</TableHead>
@@ -67,11 +70,14 @@ export function SalasAdmin({ salas }: { salas: Sala[] }) {
                   <span className="mr-2 inline-block size-2.5 rounded-full align-middle" style={{ background: s.cor }} />
                   {s.nome}
                 </TableCell>
+                <TableCell>
+                  <Badge variant={s.categoria === 'sublocatario' ? 'default' : 'outline'}>{ROTULO_CATEGORIA[s.categoria]}</Badge>
+                </TableCell>
                 <TableCell className="text-right tabular-nums">{s.capacidade ?? '—'}</TableCell>
                 <TableCell className="hidden max-w-xs truncate text-muted-foreground md:table-cell">{s.descricao}</TableCell>
                 <TableCell>{s.ativa ? <Badge>Ativa</Badge> : <Badge variant="secondary">Inativa</Badge>}</TableCell>
                 <TableCell className="space-x-1 text-right">
-                  <Button variant="ghost" size="sm" onClick={() => setEdit({ id: s.id, nome: s.nome, capacidade: s.capacidade, descricao: s.descricao, cor: s.cor })}>
+                  <Button variant="ghost" size="sm" onClick={() => setEdit({ id: s.id, nome: s.nome, capacidade: s.capacidade, descricao: s.descricao, cor: s.cor, categoria: s.categoria })}>
                     Editar
                   </Button>
                   <Button variant="outline" size="sm" disabled={pending} onClick={() => alternar(s)}>
@@ -94,6 +100,18 @@ export function SalasAdmin({ salas }: { salas: Sala[] }) {
               <div className="grid gap-2">
                 <Label htmlFor="nome">Nome</Label>
                 <Input id="nome" required value={edit.nome} onChange={(e) => setEdit({ ...edit, nome: e.target.value })} />
+              </div>
+              <div className="grid gap-2">
+                <Label htmlFor="categoria">Categoria</Label>
+                <NativeSelect
+                  id="categoria"
+                  value={edit.categoria}
+                  onChange={(e) => setEdit({ ...edit, categoria: e.target.value as Sala['categoria'] })}
+                >
+                  <option value="locatario">Locatário</option>
+                  <option value="sublocatario">Sublocatário</option>
+                </NativeSelect>
+                <p className="text-xs text-muted-foreground">Define quem faz as locações. A secretária vê só as salas de Sublocatário.</p>
               </div>
               <div className="grid gap-2">
                 <Label htmlFor="cap">Capacidade (pessoas)</Label>

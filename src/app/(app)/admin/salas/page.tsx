@@ -8,7 +8,7 @@ export default async function SalasPage() {
   const supabase = await createServerClient()
   const { data } = await supabase
     .from('salas')
-    .select('id, nome, capacidade, descricao, cor, ativa, ativa_desde, desativada_em')
+    .select('id, nome, capacidade, descricao, cor, categoria, ativa, ativa_desde, desativada_em')
     .order('nome')
   return <SalasAdmin salas={(data ?? []) as Sala[]} />
 }
