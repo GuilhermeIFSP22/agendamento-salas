@@ -118,7 +118,7 @@ describe('reservas no passado', () => {
     await expect(reservaAs(admin, '2020-03-03 10:00-03', '2020-03-03 11:00-03')).resolves.toBeTypeOf('string')
   })
 
-  test('profissional cancela a própria reserva em andamento', async () => {
+  test('profissional não cancela direto a própria reserva em andamento (menos de 24h exige aceite)', async () => {
     const id = await insertRaw(
       new Date(Date.now() - 3600_000).toISOString(),
       new Date(Date.now() + 3600_000).toISOString(),
@@ -126,7 +126,7 @@ describe('reservas no passado', () => {
     )
     await expect(
       as(db, basico, (tx) => tx.query(`update reservas set status = 'cancelada' where id = $1`, [id])),
-    ).resolves.toBeTruthy()
+    ).rejects.toMatchObject({ message: 'CANCELAMENTO_REQUER_ACEITE' })
   })
 
   test('profissional não move a própria reserva futura para o passado', async () => {
