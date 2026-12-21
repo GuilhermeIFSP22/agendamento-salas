@@ -57,7 +57,8 @@ export function SalasAdmin({ salas, valores, hoje }: { salas: Sala[]; valores: V
     setEdit(sala)
   }
 
-  function excluirMensal(id: string) {
+  function excluirMensal(id: string, rotulo: string) {
+    if (!window.confirm(`Excluir o valor agendado de ${rotulo}?`)) return
     startTransition(async () => {
       const res = await excluirValorMensal(id)
       if (res.ok) toast.success('Valor excluído')
@@ -201,13 +202,18 @@ export function SalasAdmin({ salas, valores, hoje }: { salas: Sala[]; valores: V
                       <Input
                         id="valor-desde"
                         type="date"
+                        min={historico.length ? hoje : undefined}
                         required={campos.mensal.trim() !== ''}
                         value={campos.desde}
                         onChange={(e) => setCampos({ ...campos, desde: e.target.value })}
                       />
                     </div>
                   </div>
-                  <p className="text-xs text-muted-foreground">Os meses anteriores continuam com o valor antigo.</p>
+                  <p className="text-xs text-muted-foreground">
+                    {historico.length
+                      ? 'Um reajuste vale a partir de hoje ou de uma data futura. Os meses anteriores continuam com o valor antigo.'
+                      : 'O primeiro valor pode começar em uma data passada.'}
+                  </p>
                   {historico.length > 0 && (
                     <div className="grid gap-1">
                       <span className="text-sm font-medium">Histórico de valores</span>
@@ -217,9 +223,19 @@ export function SalasAdmin({ salas, valores, hoje }: { salas: Sala[]; valores: V
                             <span className="tabular-nums">
                               {formatMoeda(v.valor)} desde {v.vigente_desde.split('-').reverse().join('/')}
                             </span>
-                            <Button type="button" variant="ghost" size="sm" disabled={pending} onClick={() => excluirMensal(v.id)}>
-                              Excluir
-                            </Button>
+                            {v.vigente_desde > hoje ? (
+                              <Button
+                                type="button"
+                                variant="ghost"
+                                size="sm"
+                                disabled={pending}
+                                onClick={() => excluirMensal(v.id, `${formatMoeda(v.valor)} desde ${v.vigente_desde.split('-').reverse().join('/')}`)}
+                              >
+                                Excluir
+                              </Button>
+                            ) : (
+                              <span className="text-xs text-muted-foreground">{v.vigente_desde <= hoje && v === historico.find((x) => x.vigente_desde <= hoje) ? 'em vigor' : 'encerrado'}</span>
+                            )}
                           </li>
                         ))}
                       </ul>

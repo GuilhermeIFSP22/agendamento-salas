@@ -38,7 +38,7 @@ As regras críticas ficam no banco (Postgres/Supabase) e valem mesmo que alguém
      npx supabase link --project-ref SEU_PROJECT_REF   # o ref aparece na URL do painel
      npm run db:push
      ```
-   - **Pelo painel:** abra o **SQL Editor** e execute, **na ordem**, o conteúdo de cada arquivo de `supabase/migrations/` (do `…000001` ao `…000012`).
+   - **Pelo painel:** abra o **SQL Editor** e execute, **na ordem**, o conteúdo de cada arquivo de `supabase/migrations/` (do `…000001` ao `…000013`).
 3. Em **Authentication → Sign In / Providers**:
    - mantenha **Email** habilitado;
    - **desative "Allow new users to sign up"**. Neste sistema, os usuários entram só por convite.
@@ -185,7 +185,12 @@ O dashboard mostra:
 
 Um aviso aparece quando há reservas ou salas sem valor cadastrado no período, e essas reservas somam R$ 0.
 
-No ranking de clientes, o valor de cada cliente soma as locações por hora dele e uma parte do aluguel das salas Locatário liberadas para ele. Quando a sala está liberada para mais de um cliente, o aluguel é dividido igualmente entre eles.
+No ranking de clientes, o valor de cada cliente soma as locações por hora dele e uma parte do aluguel das salas Locatário liberadas para ele. O aluguel de cada dia é dividido igualmente entre os clientes que tinham a sala liberada **naquele dia**.
+
+**O passado não muda.** O banco guarda o histórico e recusa alterações que mudariam meses anteriores:
+- **Categoria:** mudar uma sala de Locatário para Sublocatário (ou o contrário) vale a partir do dia da mudança. Os dias anteriores continuam com a categoria antiga.
+- **Valor mensal:** um valor que já está valendo não pode ser excluído nem alterado. Um reajuste deve começar hoje ou depois. Só um valor agendado para o futuro pode ser excluído. O primeiro valor de uma sala pode começar em uma data passada.
+- **Acesso:** liberar uma sala para um cliente vale a partir do dia da liberação. Retirar o acesso não muda a divisão do aluguel nos dias anteriores.
 
 ## Estrutura
 

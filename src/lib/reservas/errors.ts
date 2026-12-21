@@ -13,6 +13,8 @@ const POR_MENSAGEM: Record<string, string> = {
   VIGENCIA_NO_PASSADO: 'A vigência não pode começar no passado.',
   SALAS_OBRIGATORIAS: 'Selecione ao menos uma sala.',
   SOLICITACAO_NAO_ENCONTRADA: 'Este pedido não existe mais.',
+  VALOR_EM_VIGOR: 'Um valor que já está valendo não pode ser excluído. Cadastre um novo valor a partir de hoje.',
+  VALOR_PASSADO: 'Um novo valor deve começar hoje ou depois, para não alterar os meses anteriores.',
 }
 
 /** Traduz erros do Postgres/Supabase para mensagens em pt-BR para o usuário. */

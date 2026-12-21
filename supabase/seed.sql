@@ -36,16 +36,14 @@ update public.profiles set role = 'admin' where id = 'a0000000-0000-4000-8000-00
 update public.profiles set role = 'secretaria' where id = 'a0000000-0000-4000-8000-000000000003';
 
 -- Salas ---------------------------------------------------------------------
-insert into public.salas (nome, capacidade, descricao, cor, ativa_desde) values
-  ('Sala 1', 8,  'Sala de reunião com TV e videoconferência', '#2563eb', current_date - 365),
-  ('Sala 2', 4,  'Sala pequena para atendimentos',           '#16a34a', current_date - 365),
-  ('Sala 3', 12, 'Sala ampla para treinamentos',              '#dc2626', current_date - 365),
-  ('Sala 4', 6,  'Sala com quadro branco',                    '#9333ea', current_date - 365),
-  ('Sala 5', 2,  'Cabine individual',                         '#ea580c', current_date - 365),
-  ('Sala 6', 20, 'Auditório',                                 '#0891b2', current_date - 365);
-
--- Salas 5 e 6 são locadas por sublocatários (a secretária cuida delas).
-update public.salas set categoria = 'sublocatario' where nome in ('Sala 5', 'Sala 6');
+-- Salas 5 e 6 são locadas por sublocatários (a secretária cuida delas) desde a criação.
+insert into public.salas (nome, capacidade, descricao, cor, ativa_desde, categoria) values
+  ('Sala 1', 8,  'Sala de reunião com TV e videoconferência', '#2563eb', current_date - 365, 'locatario'),
+  ('Sala 2', 4,  'Sala pequena para atendimentos',           '#16a34a', current_date - 365, 'locatario'),
+  ('Sala 3', 12, 'Sala ampla para treinamentos',              '#dc2626', current_date - 365, 'locatario'),
+  ('Sala 4', 6,  'Sala com quadro branco',                    '#9333ea', current_date - 365, 'locatario'),
+  ('Sala 5', 2,  'Cabine individual',                         '#ea580c', current_date - 365, 'sublocatario'),
+  ('Sala 6', 20, 'Auditório',                                 '#0891b2', current_date - 365, 'sublocatario');
 
 -- Clientes ------------------------------------------------------------------
 insert into public.clientes (nome, email, telefone) values

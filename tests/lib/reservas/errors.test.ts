@@ -15,6 +15,8 @@ describe('mapDbError', () => {
     [{ code: 'P0001', message: 'VIGENCIA_NO_PASSADO' }, 'A vigência não pode começar no passado.'],
     [{ code: 'P0001', message: 'SALAS_OBRIGATORIAS' }, 'Selecione ao menos uma sala.'],
     [{ code: 'P0001', message: 'SOLICITACAO_NAO_ENCONTRADA' }, 'Este pedido não existe mais.'],
+    [{ code: 'P0001', message: 'VALOR_EM_VIGOR' }, 'Um valor que já está valendo não pode ser excluído. Cadastre um novo valor a partir de hoje.'],
+    [{ code: 'P0001', message: 'VALOR_PASSADO' }, 'Um novo valor deve começar hoje ou depois, para não alterar os meses anteriores.'],
     [{ code: 'XX000', message: 'boom' }, 'Não foi possível salvar. Tente novamente.'],
   ])('%o → %s', (err, msg) => {
     expect(mapDbError(err)).toBe(msg)
