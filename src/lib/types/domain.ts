@@ -50,6 +50,23 @@ export type Reserva = {
   updated_at: string
 }
 
+export type StatusPedido = 'pendente' | 'aceito' | 'recusado' | 'desistido'
+
+/** Pedido de cancelamento com menos de 24h (tabela cancelamentos_solicitados). */
+export type PedidoCancelamento = {
+  id: string
+  reserva_id: string
+  cliente_id: string
+  solicitado_por: string
+  motivo: string | null
+  status: StatusPedido
+  decidido_por: string | null
+  decidido_em: string | null
+  motivo_recusa: string | null
+  visto_pelo_solicitante: boolean
+  created_at: string
+}
+
 /** Horários por dia da semana: chaves "0".."6" (0 = domingo); null = fechado. */
 export type Horarios = Partial<Record<'0' | '1' | '2' | '3' | '4' | '5' | '6', [string, string] | null>>
 
