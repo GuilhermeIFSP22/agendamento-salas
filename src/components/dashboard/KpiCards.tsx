@@ -11,7 +11,7 @@ export type Kpis = {
   duracao_media_min: number | null
 }
 
-function Tile({ label, valor, detalhe }: { label: string; valor: string; detalhe?: string }) {
+export function Tile({ label, valor, detalhe }: { label: string; valor: string; detalhe?: string }) {
   return (
     <Card size="sm">
       <CardContent className="grid gap-1">

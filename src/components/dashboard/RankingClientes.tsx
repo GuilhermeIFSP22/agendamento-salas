@@ -1,7 +1,8 @@
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
+import { formatMoeda } from '@/lib/dashboard/periodos'
 import { Vazio } from './ChartCard'
 
-export type ClienteRanking = { cliente_id: string; nome: string; horas: number; reservas: number }
+export type ClienteRanking = { cliente_id: string; nome: string; horas: number; reservas: number; valor: number }
 
 export function RankingClientes({ dados }: { dados: ClienteRanking[] }) {
   if (dados.length === 0) return <Vazio />
@@ -13,6 +14,7 @@ export function RankingClientes({ dados }: { dados: ClienteRanking[] }) {
           <TableHead>Cliente</TableHead>
           <TableHead className="text-right">Horas</TableHead>
           <TableHead className="text-right">Reservas</TableHead>
+          <TableHead className="text-right">Valor</TableHead>
         </TableRow>
       </TableHeader>
       <TableBody>
@@ -24,6 +26,7 @@ export function RankingClientes({ dados }: { dados: ClienteRanking[] }) {
               {Number(c.horas).toLocaleString('pt-BR', { maximumFractionDigits: 1 })}
             </TableCell>
             <TableCell className="text-right tabular-nums">{c.reservas}</TableCell>
+            <TableCell className="text-right tabular-nums whitespace-nowrap">{formatMoeda(Number(c.valor))}</TableCell>
           </TableRow>
         ))}
       </TableBody>

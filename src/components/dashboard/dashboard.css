@@ -5,6 +5,7 @@
   --viz-grid: #e8e8e8;
   --viz-empty: #f3f4f6;
   --viz-series-1: #257de0;
+  --viz-series-2: #f47230;
 }
 .viz-tooltip {
   pointer-events: none;
