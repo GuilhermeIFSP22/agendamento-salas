@@ -30,6 +30,7 @@ import {
   type OcupadoRow,
 } from '@/lib/reservas/calendar'
 import { canCreateAt, canEditReserva } from '@/lib/reservas/permissions'
+import { PEDIDO_CAMPOS } from '@/lib/cancelamentos/regras'
 import type { Cliente, HorarioVersao, PedidoCancelamento, Profile, Reserva, Sala } from '@/lib/types/domain'
 import { cn } from '@/lib/utils'
 import './agenda.css'
@@ -62,9 +63,6 @@ const MESSAGES = {
 
 /** Intervalo de recarga dos blocos "Ocupado" do profissional (o Realtime não os entrega). */
 const RECARGA_OCUPADOS_MS = 30_000
-
-const PEDIDO_CAMPOS =
-  'id, reserva_id, cliente_id, solicitado_por, motivo, status, decidido_por, decidido_em, motivo_recusa, visto_pelo_solicitante, created_at'
 
 const RESERVA_CAMPOS =
   'id, sala_id, cliente_id, titulo, observacoes, inicio, fim, status, criado_por, cancelado_em, cancelado_por, created_at, updated_at'

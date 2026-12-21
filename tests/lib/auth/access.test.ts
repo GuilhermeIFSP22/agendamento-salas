@@ -38,6 +38,11 @@ describe('canAccess', () => {
     expect(canAccess('/agenda', 'admin')).toBe('ok')
   })
 
+  test('aba Cancelamentos é de todos os perfis logados', () => {
+    expect(canAccess('/cancelamentos', null)).toBe('login')
+    for (const role of ['admin', 'secretaria', 'profissional'] as const) expect(canAccess('/cancelamentos', role)).toBe('ok')
+  })
+
   test('prefixo parecido não libera rota de admin', () => {
     expect(canAccess('/administrativo', 'profissional')).toBe('ok')
     expect(canAccess('/dashboards-x', 'profissional')).toBe('ok')

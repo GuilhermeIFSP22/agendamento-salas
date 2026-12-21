@@ -11,6 +11,8 @@ create table public.cancelamentos_solicitados (
   motivo text check (motivo is null or char_length(motivo) <= 500),
   status text not null default 'pendente' check (status in ('pendente', 'aceito', 'recusado', 'desistido')),
   decidido_por uuid references public.profiles (id),
+  -- Perfil de quem decidiu (o profissional não lê os perfis da equipe).
+  decidido_por_perfil text,
   decidido_em timestamptz,
   motivo_recusa text check (motivo_recusa is null or char_length(motivo_recusa) <= 500),
   visto_pelo_solicitante boolean not null default false,
@@ -63,7 +65,8 @@ language plpgsql security definer set search_path = public as $$
 begin
   if new.status = 'cancelada' and old.status <> 'cancelada' then
     update public.cancelamentos_solicitados
-    set status = 'aceito', decidido_por = auth.uid(), decidido_em = now()
+    set status = 'aceito', decidido_por = auth.uid(), decidido_em = now(),
+        decidido_por_perfil = (select role::text from public.profiles where id = auth.uid())
     where reserva_id = new.id and status = 'pendente';
   end if;
   return null;
@@ -124,6 +127,7 @@ begin
   else
     update public.cancelamentos_solicitados
     set status = 'recusado', decidido_por = auth.uid(), decidido_em = now(),
+        decidido_por_perfil = (select role::text from public.profiles where id = auth.uid()),
         motivo_recusa = nullif(btrim(p_motivo), '')
     where id = p_pedido;
   end if;
@@ -143,7 +147,8 @@ begin
     raise exception 'PEDIDO_ENCERRADO' using errcode = 'P0001';
   end if;
   update public.cancelamentos_solicitados
-  set status = 'desistido', decidido_por = auth.uid(), decidido_em = now(), visto_pelo_solicitante = true
+  set status = 'desistido', decidido_por = auth.uid(), decidido_em = now(), decidido_por_perfil = 'profissional',
+      visto_pelo_solicitante = true
   where id = p_pedido;
 end;
 $$;

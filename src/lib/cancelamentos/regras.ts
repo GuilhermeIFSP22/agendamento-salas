@@ -1,5 +1,9 @@
 import type { PedidoCancelamento, Reserva, StatusPedido } from '@/lib/types/domain'
 
+/** Colunas de cancelamentos_solicitados lidas pelo front. */
+export const PEDIDO_CAMPOS =
+  'id, reserva_id, cliente_id, solicitado_por, motivo, status, decidido_por, decidido_por_perfil, decidido_em, motivo_recusa, visto_pelo_solicitante, created_at'
+
 export type StatusEfetivo = StatusPedido | 'expirado'
 
 export type PedidoComReserva = PedidoCancelamento & {

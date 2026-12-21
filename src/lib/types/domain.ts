@@ -61,6 +61,7 @@ export type PedidoCancelamento = {
   motivo: string | null
   status: StatusPedido
   decidido_por: string | null
+  decidido_por_perfil: Role | null
   decidido_em: string | null
   motivo_recusa: string | null
   visto_pelo_solicitante: boolean

@@ -3,6 +3,7 @@ import { requireProfile } from '@/lib/auth/session'
 import { ROTULO_PERFIL } from '@/lib/auth/access'
 import { isDemoMode, outrosPerfis } from '@/lib/demo'
 import { NavLinks } from '@/components/layout/NavLinks'
+import { SinoCancelamentos } from '@/components/cancelamentos/Sino'
 import { Button } from '@/components/ui/button'
 import { sair } from '../(auth)/actions'
 
@@ -11,6 +12,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const demo = isDemoMode()
   const links = [
     { href: '/agenda', label: 'Agenda' },
+    { href: '/cancelamentos', label: 'Cancelamentos' },
     ...(profile.role === 'admin'
       ? [
           { href: '/dashboard', label: 'Dashboard' },
@@ -39,6 +41,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           <span className="font-semibold">Salas</span>
           <NavLinks links={links} />
           <div className="ml-auto flex items-center gap-3 text-sm">
+            <SinoCancelamentos role={profile.role} />
             <span className="hidden text-muted-foreground sm:inline">
               {profile.nome || profile.email} · {ROTULO_PERFIL[profile.role]}
             </span>

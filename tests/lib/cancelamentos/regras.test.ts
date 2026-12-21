@@ -49,6 +49,7 @@ const p = (id: string, status: PedidoComReserva['status'], inicioH: number, cria
   motivo: null,
   status,
   decidido_por: null,
+  decidido_por_perfil: null,
   decidido_em: null,
   motivo_recusa: null,
   visto_pelo_solicitante: visto,

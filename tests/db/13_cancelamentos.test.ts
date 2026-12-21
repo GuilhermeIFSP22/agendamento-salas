@@ -35,7 +35,7 @@ const solicitar = async (reserva: string, motivo: string | null = 'imprevisto', 
 const decidir = (user: string, pedido: string, aceitar: boolean, motivo: string | null = null) =>
   q(user, `select decidir_cancelamento($1, $2, $3)`, [pedido, aceitar, motivo])
 const pedido = async (id: string) =>
-  (await db.query<{ status: string; decidido_por: string | null; motivo_recusa: string | null; visto_pelo_solicitante: boolean }>(
+  (await db.query<{ status: string; decidido_por: string | null; decidido_por_perfil: string | null; motivo_recusa: string | null; visto_pelo_solicitante: boolean }>(
     `select * from cancelamentos_solicitados where id = $1`,
     [id],
   )).rows[0]
@@ -117,7 +117,7 @@ describe('pedido', () => {
     const r = await reservaDoProf(sub, 120)
     const p = await solicitar(r)
     await q(prof.id, `select desistir_cancelamento($1)`, [p])
-    expect((await pedido(p)).status).toBe('desistido')
+    expect(await pedido(p)).toMatchObject({ status: 'desistido', decidido_por_perfil: 'profissional' })
     expect((await reserva(r)).status).toBe('confirmada')
   })
 })
@@ -127,7 +127,7 @@ describe('decisão', () => {
     const r = await reservaDoProf(loc, 120)
     const p = await solicitar(r)
     await decidir(admin, p, true)
-    expect(await pedido(p)).toMatchObject({ status: 'aceito', decidido_por: admin })
+    expect(await pedido(p)).toMatchObject({ status: 'aceito', decidido_por: admin, decidido_por_perfil: 'admin' })
     expect(await reserva(r)).toEqual({ status: 'cancelada', cancelado_por: admin })
   })
 
@@ -154,7 +154,7 @@ describe('decisão', () => {
     const r = await reservaDoProf(sub, 120)
     const p = await solicitar(r)
     await decidir(secretaria, p, false, 'aviso muito em cima')
-    expect(await pedido(p)).toMatchObject({ status: 'recusado', decidido_por: secretaria, motivo_recusa: 'aviso muito em cima' })
+    expect(await pedido(p)).toMatchObject({ status: 'recusado', decidido_por: secretaria, decidido_por_perfil: 'secretaria', motivo_recusa: 'aviso muito em cima' })
     expect((await reserva(r)).status).toBe('confirmada')
   })
 

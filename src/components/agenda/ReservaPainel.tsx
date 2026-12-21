@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useTransition } from 'react'
+import { useTransition } from 'react'
 import { format } from 'date-fns'
 import { ptBR } from 'date-fns/locale'
 import { CalendarIcon, DoorOpenIcon, StickyNoteIcon, UserIcon } from 'lucide-react'
@@ -19,48 +19,14 @@ import {
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
-import { Label } from '@/components/ui/label'
 import { Separator } from '@/components/ui/separator'
-import { Textarea } from '@/components/ui/textarea'
 import { HistoricoReserva } from './HistoricoReserva'
+import { ConfirmarComMotivo } from '@/components/cancelamentos/ConfirmarComMotivo'
 import { cancelarReserva } from '@/app/(app)/agenda/actions'
 import { decidirCancelamento, desistirCancelamento, solicitarCancelamento } from '@/app/(app)/cancelamentos/actions'
 import { precisaAceite } from '@/lib/cancelamentos/regras'
 import { toSaoPauloDate } from '@/lib/reservas/calendar'
 import type { ActionResult, Cliente, PedidoCancelamento, Reserva, Role, Sala } from '@/lib/types/domain'
-
-/** Confirmação com campo de motivo opcional. */
-function ConfirmarComMotivo(props: {
-  gatilho: React.ReactNode
-  variante?: 'default' | 'destructive' | 'outline'
-  titulo: string
-  descricao: string
-  rotuloMotivo: string
-  confirmar: string
-  disabled: boolean
-  onConfirmar: (motivo: string) => void
-}) {
-  const [motivo, setMotivo] = useState('')
-  return (
-    <AlertDialog onOpenChange={(o) => o && setMotivo('')}>
-      <AlertDialogTrigger render={<Button variant={props.variante ?? 'default'} disabled={props.disabled} />}>{props.gatilho}</AlertDialogTrigger>
-      <AlertDialogContent>
-        <AlertDialogHeader>
-          <AlertDialogTitle>{props.titulo}</AlertDialogTitle>
-          <AlertDialogDescription>{props.descricao}</AlertDialogDescription>
-        </AlertDialogHeader>
-        <div className="grid gap-2">
-          <Label htmlFor="motivo-cancelamento">{props.rotuloMotivo}</Label>
-          <Textarea id="motivo-cancelamento" rows={3} maxLength={500} value={motivo} onChange={(e) => setMotivo(e.target.value)} />
-        </div>
-        <AlertDialogFooter>
-          <AlertDialogCancel>Voltar</AlertDialogCancel>
-          <AlertDialogAction onClick={() => props.onConfirmar(motivo)}>{props.confirmar}</AlertDialogAction>
-        </AlertDialogFooter>
-      </AlertDialogContent>
-    </AlertDialog>
-  )
-}
 
 export function ReservaPainel(props: {
   reserva: Reserva | null
