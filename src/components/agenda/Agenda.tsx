@@ -15,6 +15,7 @@ import { AgendaFiltros } from './AgendaFiltros'
 import { salasVisiveis } from '@/lib/agenda-filtros'
 import { criarListaView } from './ListaView'
 import { atualizarReserva } from '@/app/(app)/agenda/actions'
+import { primeiraSalaLivre, temConflito } from '@/lib/reservas/conflito'
 import { createBrowserClient } from '@/lib/supabase/client'
 import {
   agoraSP,
@@ -218,6 +219,11 @@ export function Agenda(props: {
       const inicio = fromSaoPauloDate(new Date(start))
       const fim = fromSaoPauloDate(new Date(end))
       if (inicio === new Date(antes.inicio).toISOString() && fim === new Date(antes.fim).toISOString() && salaId === antes.sala_id) return
+      // Recusa já na tela: o bloco nem sai do lugar. O banco continua barrando (acessos simultâneos).
+      if (temConflito(events, salaId, new Date(start), new Date(end), event.id)) {
+        toast.error('Esse horário já está reservado nesta sala.')
+        return
+      }
       setReservas((prev) => upsert(prev, { ...antes, inicio, fim, sala_id: salaId })) // otimista
       const res = await atualizarReserva(antes.id, { inicio, fim, sala_id: salaId })
       if (!res.ok) {
@@ -228,10 +234,18 @@ export function Agenda(props: {
         toast.success('Reserva atualizada')
       }
     },
-    [],
+    [events],
   )
 
-  function novaReserva(slot: SlotInfo) {
+  /** Salas em que a seleção na grade pode cair: a coluna da sala (visão Dia) ou todas as exibidas. */
+  const salasDaSelecao = (resourceId: unknown) =>
+    resourceId ? [resourceId as string] : (resources.length ? resources : salasAtivas).map((s) => s.id)
+
+  // Enquanto arrasta para selecionar, a seleção não avança sobre horário já reservado.
+  const podeSelecionar = ({ start, end, resourceId }: { start: Date; end: Date; resourceId?: unknown }) =>
+    view === 'month' || primeiraSalaLivre(events, salasDaSelecao(resourceId), start, end) !== null
+
+  function novaReserva(slot: SlotInfo, checarConflito = true) {
     const mesDia = view === 'month'
     const inicio = mesDia ? setHours(startOfDay(slot.start), Math.max(grade.min.getHours(), 9)) : slot.start
     const fim = mesDia ? addHours(inicio, 1) : slot.end
@@ -239,9 +253,19 @@ export function Agenda(props: {
       toast.error('Não é possível criar reservas no passado.')
       return
     }
-    const sala = (slot.resourceId as string | undefined) ?? resources[0]?.id ?? salasAtivas[0]?.id
-    if (!sala) {
+    const candidatas = salasDaSelecao(slot.resourceId)
+    if (candidatas.length === 0) {
       toast.error('Nenhuma sala ativa cadastrada.')
+      return
+    }
+    // No mês e pelo botão "Nova reserva" o formulário já oferece só horários livres.
+    const sala = mesDia || !checarConflito ? candidatas[0] : primeiraSalaLivre(events, candidatas, inicio, fim)
+    if (!sala) {
+      toast.error(
+        candidatas.length === 1
+          ? 'Esse horário já está reservado nesta sala.'
+          : 'Esse horário já está reservado em todas as salas exibidas.',
+      )
       return
     }
     setDraft({ sala_id: sala, inicio, fim, titulo: '', cliente_id: null, observacoes: null })
@@ -274,7 +298,7 @@ export function Agenda(props: {
 
   function abrirNovaReserva() {
     const base = setHours(startOfDay(date), Math.max(grade.min.getHours(), 9))
-    novaReserva({ start: base, end: addHours(base, 1), slots: [], action: 'click' })
+    novaReserva({ start: base, end: addHours(base, 1), slots: [], action: 'click' }, false)
   }
 
   const painel = (
@@ -343,7 +367,8 @@ export function Agenda(props: {
           resizableAccessor={(e) => e.editable}
           onEventDrop={salvarMovimento}
           onEventResize={salvarMovimento}
-          onSelectSlot={novaReserva}
+          onSelecting={podeSelecionar}
+          onSelectSlot={(slot) => novaReserva(slot)}
           onSelectEvent={(e) => e.reserva && setAberta(e.reserva)}
           eventPropGetter={(e) => ({
             className: cn('agenda-evento', !e.editable && 'agenda-evento--leitura', e.ocupado && 'agenda-evento--ocupado', e.pedidoPendente && 'agenda-evento--pedido'),
