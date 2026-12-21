@@ -30,7 +30,7 @@ import {
   type OcupadoRow,
 } from '@/lib/reservas/calendar'
 import { canCreateAt, canEditReserva } from '@/lib/reservas/permissions'
-import type { Cliente, HorarioVersao, Profile, Reserva, Sala } from '@/lib/types/domain'
+import type { Cliente, HorarioVersao, PedidoCancelamento, Profile, Reserva, Sala } from '@/lib/types/domain'
 import { cn } from '@/lib/utils'
 import './agenda.css'
 
@@ -63,6 +63,9 @@ const MESSAGES = {
 /** Intervalo de recarga dos blocos "Ocupado" do profissional (o Realtime não os entrega). */
 const RECARGA_OCUPADOS_MS = 30_000
 
+const PEDIDO_CAMPOS =
+  'id, reserva_id, cliente_id, solicitado_por, motivo, status, decidido_por, decidido_em, motivo_recusa, visto_pelo_solicitante, created_at'
+
 const RESERVA_CAMPOS =
   'id, sala_id, cliente_id, titulo, observacoes, inicio, fim, status, criado_por, cancelado_em, cancelado_por, created_at, updated_at'
 
@@ -84,6 +87,8 @@ export function Agenda(props: {
   const salasAtivas = useMemo(() => props.salas.filter((s) => s.ativa), [props.salas])
   const [reservas, setReservas] = useState<Reserva[]>([])
   const [ocupados, setOcupados] = useState<OcupadoRow[]>([])
+  const [pedidos, setPedidos] = useState<PedidoCancelamento[]>([])
+  const pedidoPorReserva = useMemo(() => new Map(pedidos.map((p) => [p.reserva_id, p])), [pedidos])
   const profissional = props.profile.role === 'profissional'
   const clienteFixo = profissional ? (props.clientes.find((c) => c.id === props.profile.cliente_id) ?? null) : null
   const [clientes, setClientes] = useState(props.clientes)
@@ -165,15 +170,39 @@ export function Agenda(props: {
     }
   }, [supabase])
 
+  // Pedidos de cancelamento pendentes (o RLS limita ao que cada perfil pode ver), em tempo real.
+  useEffect(() => {
+    let vivo = true
+    supabase
+      .from('cancelamentos_solicitados')
+      .select(PEDIDO_CAMPOS)
+      .eq('status', 'pendente')
+      .then(({ data, error }) => {
+        if (vivo && !error) setPedidos((data ?? []) as PedidoCancelamento[])
+      })
+    const canal = supabase
+      .channel('agenda-cancelamentos')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'cancelamentos_solicitados' }, (payload) => {
+        if (payload.eventType === 'DELETE') return
+        const p = payload.new as PedidoCancelamento
+        setPedidos((prev) => [...prev.filter((x) => x.id !== p.id), ...(p.status === 'pendente' ? [p] : [])])
+      })
+      .subscribe()
+    return () => {
+      vivo = false
+      supabase.removeChannel(canal)
+    }
+  }, [supabase])
+
   const agora = new Date()
   const events = useMemo(
     () =>
       reservas
         .filter((r) => filtro.includes(r.sala_id))
-        .map((r) => toCalendarEvent(r, props.salas, props.profile, agora))
+        .map((r) => toCalendarEvent(r, props.salas, props.profile, agora, pedidoPorReserva.has(r.id)))
         .concat(ocupados.filter((o) => filtro.includes(o.sala_id)).map(toOcupadoEvent)),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [reservas, ocupados, filtro, props.salas, props.profile],
+    [reservas, ocupados, filtro, props.salas, props.profile, pedidoPorReserva],
   )
   const resources = useMemo(() => salasAtivas.filter((s) => filtro.includes(s.id)), [salasAtivas, filtro])
   const views = useMemo(
@@ -318,7 +347,7 @@ export function Agenda(props: {
           onSelectSlot={novaReserva}
           onSelectEvent={(e) => e.reserva && setAberta(e.reserva)}
           eventPropGetter={(e) => ({
-            className: cn('agenda-evento', !e.editable && 'agenda-evento--leitura', e.ocupado && 'agenda-evento--ocupado'),
+            className: cn('agenda-evento', !e.editable && 'agenda-evento--leitura', e.ocupado && 'agenda-evento--ocupado', e.pedidoPendente && 'agenda-evento--pedido'),
             style: { backgroundColor: e.color, borderColor: e.color },
           })}
           slotPropGetter={(d) => (slotForaDoHorario(d) ? { className: 'agenda-slot--fechado' } : {})}
@@ -361,6 +390,7 @@ export function Agenda(props: {
         reserva={aberta}
         editavel={!!aberta && canEditReserva(aberta, props.profile, new Date())}
         role={props.profile.role}
+        pedido={aberta ? (pedidoPorReserva.get(aberta.id) ?? null) : null}
         salas={props.salas}
         clientes={clientes}
         onClose={() => setAberta(null)}

@@ -30,6 +30,8 @@ export type CalendarEvent = {
   editable: boolean
   /** Reserva de outra pessoa exibida sem detalhes (perfil profissional). */
   ocupado: boolean
+  /** Há pedido de cancelamento aguardando decisão. */
+  pedidoPendente: boolean
   reserva: Reserva | null
 }
 
@@ -38,17 +40,19 @@ export function toCalendarEvent(
   salas: Sala[],
   user: { id: string; role: Role; cliente_id: string | null },
   now: Date,
+  pedidoPendente = false,
 ): CalendarEvent {
   const sala = salas.find((s) => s.id === r.sala_id)
   return {
     id: r.id,
-    title: r.titulo,
+    title: pedidoPendente ? `Cancelamento solicitado · ${r.titulo}` : r.titulo,
     start: toSaoPauloDate(r.inicio),
     end: toSaoPauloDate(r.fim),
     resourceId: r.sala_id,
     color: sala?.cor ?? '#64748b',
     editable: canEditReserva(r, user, now),
     ocupado: false,
+    pedidoPendente,
     reserva: r,
   }
 }
@@ -66,6 +70,7 @@ export function toOcupadoEvent(o: OcupadoRow): CalendarEvent {
     color: '#94a3b8',
     editable: false,
     ocupado: true,
+    pedidoPendente: false,
     reserva: null,
   }
 }

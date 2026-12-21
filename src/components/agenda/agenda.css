@@ -27,3 +27,8 @@
   background-image: repeating-linear-gradient(45deg, transparent 0 6px, rgb(255 255 255 / 0.18) 6px 12px);
 }
 
+/* Reserva com pedido de cancelamento aguardando decisão. */
+.agenda-wrapper .agenda-evento--pedido {
+  outline: 2px dashed #b45309;
+  outline-offset: -2px;
+}

@@ -44,6 +44,14 @@ describe('toCalendarEvent', () => {
     const e = toCalendarEvent(reserva, [sala], { id: 'outro', role: 'profissional', cliente_id: 'c2' }, new Date('2030-03-01T00:00:00Z'))
     expect(e.editable).toBe(false)
   })
+
+  test('reserva com pedido de cancelamento pendente ganha a marca no título', () => {
+    const user = { id: 'u1', role: 'admin' as const, cliente_id: null }
+    const agora = new Date('2030-03-01T00:00:00Z')
+    expect(toCalendarEvent(reserva, [sala], user, agora).pedidoPendente).toBe(false)
+    const e = toCalendarEvent(reserva, [sala], user, agora, true)
+    expect(e).toMatchObject({ pedidoPendente: true, title: 'Cancelamento solicitado · Reunião' })
+  })
 })
 
 describe('gridRange e isDiaAberto', () => {
