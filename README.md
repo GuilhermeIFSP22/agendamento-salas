@@ -3,9 +3,13 @@
 Sistema web para reservar salas comerciais e analisar como elas são usadas.
 
 - **Agenda interativa**: arraste para criar, arraste o bloco para remarcar, estique para mudar a duração e clique para editar ou cancelar. Tem visões de dia (com uma coluna por sala), semana, mês e lista, e atualiza em tempo real.
-- **Dois perfis**: *administrador* (acessa tudo) e *básico* (usa apenas a agenda e altera só as próprias reservas futuras ou em andamento).
+- **Três perfis**:
+  - *administrador*: acessa tudo;
+  - *secretária*: vê, cria e remarca reservas nas salas de categoria **Sublocatário**;
+  - *profissional*: reserva só nas salas liberadas para ele, sempre em nome próprio, e vê as reservas dos outros apenas como "Ocupado".
+- **Pedido de acesso**: o profissional pede acesso em /solicitar-acesso. O administrador aprova na aba Clientes, escolhe as salas e o sistema envia o convite por e-mail.
 - **Dashboards (só administrador)**: taxa de ocupação, ocupação por sala, mapa de calor dia × hora, evolução no tempo e ranking de clientes.
-- **Administração**: salas, clientes, horário de funcionamento (com histórico de versões), dias de fechamento, intervalo da agenda e usuários (convite por e-mail).
+- **Administração**: salas (com categoria Locatário/Sublocatário), clientes (com pedidos de acesso e salas liberadas), horário de funcionamento (com histórico de versões), dias de fechamento, intervalo da agenda e usuários (convite por e-mail).
 
 As regras críticas ficam no banco (Postgres/Supabase) e valem mesmo que alguém tente burlar a interface:
 - não há duas reservas sobrepostas na mesma sala;
@@ -34,7 +38,7 @@ As regras críticas ficam no banco (Postgres/Supabase) e valem mesmo que alguém
      npx supabase link --project-ref SEU_PROJECT_REF   # o ref aparece na URL do painel
      npm run db:push
      ```
-   - **Pelo painel:** abra o **SQL Editor** e execute, **na ordem**, o conteúdo de cada arquivo de `supabase/migrations/` (do `…000001` ao `…000006`).
+   - **Pelo painel:** abra o **SQL Editor** e execute, **na ordem**, o conteúdo de cada arquivo de `supabase/migrations/` (do `…000001` ao `…000009`).
 3. Em **Authentication → Sign In / Providers**:
    - mantenha **Email** habilitado;
    - **desative "Allow new users to sign up"**. Neste sistema, os usuários entram só por convite.
@@ -57,16 +61,25 @@ O arquivo `supabase/seed.sql` cria:
 - 6 salas e 12 clientes;
 - cerca de 4 meses de reservas fictícias;
 - um feriado;
-- dois logins de teste:
+- três logins de teste (as Salas 5 e 6 são de Sublocatário);
+- dois pedidos de acesso pendentes:
 
 | E-mail | Senha | Perfil |
 |---|---|---|
 | `admin@teste.local` | `senha123` | administrador |
-| `basico@teste.local` | `senha123` | básico |
+| `secretaria@teste.local` | `senha123` | secretária |
+| `profissional@teste.local` | `senha123` | profissional (Salas 5 e 6) |
 
 Para usar, execute o conteúdo do arquivo no **SQL Editor**.
 
-> ⚠️ **Antes de colocar o sistema em uso real, apague esses dois usuários** em *Authentication → Users*, porque as senhas são fracas e públicas. Se quiser começar com o banco limpo, apague também as reservas, os clientes e as salas fictícias. Uma alternativa melhor é usar um projeto Supabase separado só para testes.
+> ⚠️ **Antes de colocar o sistema em uso real, apague esses três usuários** em *Authentication → Users*, porque as senhas são fracas e públicas. Se quiser começar com o banco limpo, apague também as reservas, os clientes e as salas fictícias. Uma alternativa melhor é usar um projeto Supabase separado só para testes.
+
+### Pedido de acesso dos profissionais
+
+- **Link para o site da empresa:** `https://SEU-DOMINIO/solicitar-acesso`. A página pede nome, e-mail e telefone e sempre responde "Pedido enviado", sem revelar se o e-mail já tem cadastro. O limite é de 5 pedidos por hora por endereço de rede.
+- **Aprovação:** em **Administração → Clientes**, os pedidos aparecem no topo. Ao aprovar, o administrador marca as salas, e o sistema envia o mesmo convite por e-mail usado na aba Usuários. O profissional cria a senha pelo link.
+- **Texto do convite:** o modelo **Invite user** é o mesmo para administradores, secretárias e profissionais. Sugestão de texto: *"Seu acesso ao Agendamento de Salas foi liberado. Clique no botão abaixo para criar sua senha."*
+- **Limite de e-mails:** o envio padrão do Supabase permite poucos e-mails por hora. Para uso real, configure um SMTP próprio em **Authentication → Emails → SMTP Settings**.
 
 ### Primeiro administrador (sem usar o seed)
 
@@ -126,7 +139,7 @@ Depois do deploy, coloque a URL `https://SEU-SITE.netlify.app` no Supabase, como
 
 ### Modo demonstração (ambiente de teste sem tela de login)
 
-Com a variável **`NEXT_PUBLIC_DEMO_MODE=true`** (ou `DEMO_MODE=true` fora do Netlify), quem abre o site entra automaticamente como o administrador de teste do seed (`admin@teste.local`). Uma faixa no topo permite **ver como usuário básico** e voltar. Nesse modo, o botão "Sair" some e os convites por e-mail ficam desativados.
+Com a variável **`NEXT_PUBLIC_DEMO_MODE=true`** (ou `DEMO_MODE=true` fora do Netlify), quem abre o site entra automaticamente como o administrador de teste do seed (`admin@teste.local`). Uma faixa no topo permite **ver como secretária ou profissional** e voltar. Nesse modo, o botão "Sair" some e os convites por e-mail ficam desativados.
 
 - É preciso ter rodado o `supabase/seed.sql`, que cria os usuários de teste.
 - **Qualquer pessoa com o link vira administradora dos dados de teste.** Use somente num projeto Supabase de teste, nunca com dados reais.

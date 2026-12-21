@@ -14,14 +14,34 @@ beforeAll(async () => {
 })
 
 describe('seed fictício', () => {
-  test('cria um admin e um básico de teste com login por e-mail', async () => {
+  test('cria admin, profissional e secretária de teste com login por e-mail', async () => {
     const { rows } = await db.query(`select email, role from profiles order by role, email`)
     expect(rows).toEqual([
       { email: 'admin@teste.local', role: 'admin' },
-      { email: 'basico@teste.local', role: 'basic' },
+      { email: 'profissional@teste.local', role: 'profissional' },
+      { email: 'secretaria@teste.local', role: 'secretaria' },
     ])
     const ids = await db.query(`select provider from auth.identities`)
-    expect(ids.rows).toHaveLength(2)
+    expect(ids.rows).toHaveLength(3)
+  })
+
+  test('profissional de teste tem cliente ligado e 2 salas sublocatario liberadas', async () => {
+    const { rows } = await db.query<{ nome: string; categoria: string }>(`
+      select s.nome, s.categoria from clientes c
+      join profiles p on p.id = c.profile_id
+      join clientes_salas cs on cs.cliente_id = c.id
+      join salas s on s.id = cs.sala_id
+      where p.email = 'profissional@teste.local'
+      order by s.nome`)
+    expect(rows).toEqual([
+      { nome: 'Sala 5', categoria: 'sublocatario' },
+      { nome: 'Sala 6', categoria: 'sublocatario' },
+    ])
+  })
+
+  test('há 2 pedidos de acesso pendentes', async () => {
+    const { rows } = await db.query<{ n: number }>(`select count(*)::int as n from solicitacoes_acesso`)
+    expect(rows[0].n).toBe(2)
   })
 
   test('cria 6 salas ativas e ao menos 10 clientes', async () => {

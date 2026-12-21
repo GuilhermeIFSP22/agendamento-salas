@@ -1,7 +1,8 @@
 -- Dados FICTÍCIOS para desenvolvimento e testes.
 -- NÃO rode em produção com usuários reais: cria logins de teste com senha fraca.
---   admin@teste.local  / senha123  (administrador)
---   basico@teste.local / senha123  (básico)
+--   admin@teste.local        / senha123  (administrador)
+--   secretaria@teste.local   / senha123  (secretária: vê as salas de Sublocatário)
+--   profissional@teste.local / senha123  (profissional: Salas 5 e 6 liberadas)
 -- Reservas de ~3 meses atrás até ~1 mês à frente, relativas à data de hoje.
 
 select setseed(0.42);
@@ -18,7 +19,8 @@ select '00000000-0000-0000-0000-000000000000', u.id, 'authenticated', 'authentic
        '', '', '', ''
 from (values
   ('a0000000-0000-4000-8000-000000000001'::uuid, 'admin@teste.local', 'Administrador Teste'),
-  ('a0000000-0000-4000-8000-000000000002'::uuid, 'basico@teste.local', 'Usuário Básico Teste')
+  ('a0000000-0000-4000-8000-000000000002'::uuid, 'profissional@teste.local', 'Profissional Teste'),
+  ('a0000000-0000-4000-8000-000000000003'::uuid, 'secretaria@teste.local', 'Secretária Teste')
 ) as u(id, email, nome)
 on conflict (id) do nothing;
 
@@ -27,10 +29,11 @@ select gen_random_uuid(), u.id, u.id::text,
        jsonb_build_object('sub', u.id::text, 'email', u.email, 'email_verified', true),
        'email', now(), now(), now()
 from auth.users u
-where u.email in ('admin@teste.local', 'basico@teste.local')
+where u.email in ('admin@teste.local', 'profissional@teste.local', 'secretaria@teste.local')
 on conflict (provider_id, provider) do nothing;
 
 update public.profiles set role = 'admin' where id = 'a0000000-0000-4000-8000-000000000001';
+update public.profiles set role = 'secretaria' where id = 'a0000000-0000-4000-8000-000000000003';
 
 -- Salas ---------------------------------------------------------------------
 insert into public.salas (nome, capacidade, descricao, cor, ativa_desde) values
@@ -40,6 +43,9 @@ insert into public.salas (nome, capacidade, descricao, cor, ativa_desde) values
   ('Sala 4', 6,  'Sala com quadro branco',                    '#9333ea', current_date - 365),
   ('Sala 5', 2,  'Cabine individual',                         '#ea580c', current_date - 365),
   ('Sala 6', 20, 'Auditório',                                 '#0891b2', current_date - 365);
+
+-- Salas 5 e 6 são locadas por sublocatários (a secretária cuida delas).
+update public.salas set categoria = 'sublocatario' where nome in ('Sala 5', 'Sala 6');
 
 -- Clientes ------------------------------------------------------------------
 insert into public.clientes (nome, email, telefone) values
@@ -113,3 +119,18 @@ select e.sala_id,
        case when e.cli < 0.5 then 'a0000000-0000-4000-8000-000000000001'::uuid
             else 'a0000000-0000-4000-8000-000000000002'::uuid end
 from escolhidos e;
+
+-- Profissional de teste: cliente ligado ao login, com as salas de Sublocatário liberadas.
+-- (Inserido depois das reservas para não mudar o sorteio de clientes acima.)
+with c as (
+  insert into public.clientes (nome, email, telefone, profile_id)
+  values ('Profissional Teste', 'profissional@teste.local', '(11) 90000-0099', 'a0000000-0000-4000-8000-000000000002')
+  returning id
+)
+insert into public.clientes_salas (cliente_id, sala_id)
+select c.id, s.id from c cross join public.salas s where s.categoria = 'sublocatario';
+
+-- Pedidos de acesso pendentes (fictícios).
+insert into public.solicitacoes_acesso (nome, email, telefone, created_at) values
+  ('Fernanda Lima', 'fernanda.lima@exemplo.com', '(11) 98888-0001', now() - interval '2 days'),
+  ('Ricardo Souza', 'ricardo.souza@exemplo.com', '(11) 98888-0002', now() - interval '3 hours');
