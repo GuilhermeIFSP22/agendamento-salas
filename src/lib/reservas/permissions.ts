@@ -13,7 +13,8 @@ export function canEditReserva(r: ReservaPerm, user: UserPerm, now: Date): boole
   if (user.role === 'admin') return true
   if (new Date(r.fim) < now) return false
   if (user.role === 'secretaria') return true
-  return r.criado_por === user.id || (r.cliente_id !== null && r.cliente_id === user.cliente_id)
+  // Profissional: só reservas em nome do próprio cliente (igual a eh_minha_reserva no banco).
+  return r.cliente_id !== null && r.cliente_id === user.cliente_id
 }
 
 /** Instantes reais (UTC). Só o admin cria reservas que já terminaram. */

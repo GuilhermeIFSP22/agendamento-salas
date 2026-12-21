@@ -17,10 +17,13 @@ const passada = { inicio: '2030-03-05T12:00:00Z', fim: '2030-03-05T13:00:00Z' }
 
 describe('canEditReserva', () => {
   test('profissional edita a própria reserva futura', () => {
-    expect(canEditReserva(r(), prof, now)).toBe(true)
+    expect(canEditReserva(r({ cliente_id: 'c1' }), prof, now)).toBe(true)
+  })
+  test('profissional não edita reserva que criou mas foi passada para outro cliente', () => {
+    expect(canEditReserva(r({ criado_por: 'u1', cliente_id: 'c2' }), prof, now)).toBe(false)
   })
   test('profissional edita a própria reserva em andamento', () => {
-    expect(canEditReserva(r({ inicio: '2030-03-05T14:00:00Z', fim: '2030-03-05T16:00:00Z' }), prof, now)).toBe(true)
+    expect(canEditReserva(r({ cliente_id: 'c1', inicio: '2030-03-05T14:00:00Z', fim: '2030-03-05T16:00:00Z' }), prof, now)).toBe(true)
   })
   test('profissional não edita a própria reserva encerrada', () => {
     expect(canEditReserva(r(passada), prof, now)).toBe(false)

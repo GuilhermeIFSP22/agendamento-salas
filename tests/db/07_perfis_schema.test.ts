@@ -83,12 +83,12 @@ describe('pode_ver_sala', () => {
 })
 
 describe('eh_minha_reserva', () => {
-  test('dono por criado_por ou por cliente; outro não', async () => {
+  test('dono só pelo cliente da reserva (criar não basta)', async () => {
     const p = await createProfissional(db, { nome: 'P', salas: [] })
     const outro = await createUser(db, { nome: 'O' })
     const minha = (criado: string, cliente: string | null) =>
       as(db, p.id, async (tx) => (await tx.query<{ v: boolean }>(`select eh_minha_reserva($1, $2) as v`, [criado, cliente])).rows[0].v)
-    expect(await minha(p.id, null)).toBe(true)
+    expect(await minha(p.id, null)).toBe(false)
     expect(await minha(outro, p.clienteId)).toBe(true)
     expect(await minha(outro, null)).toBe(false)
   })

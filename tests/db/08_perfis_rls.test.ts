@@ -84,12 +84,31 @@ describe('profissional', () => {
     expect(affected(r)).toBe(0)
   })
 
+  test('reserva criada pela secretária para ele não aparece como ocupado', async () => {
+    await as(db, sec, (tx) => insertReserva(tx, { sala_id: salaSub, criado_por: sec, cliente_id: P.clienteId, ...h(14, 15) }))
+    const r = await as(db, P.id, (tx) => tx.query(`select * from agenda_ocupado('${D} 00:00-03', '${D} 23:59-03')`))
+    expect(r.rows).toHaveLength(1)
+  })
+
   test('edita reserva criada pela secretária para ele', async () => {
     const r1 = await as(db, sec, (tx) =>
       insertReserva(tx, { sala_id: salaSub, criado_por: sec, cliente_id: P.clienteId, ...h(14, 15) }),
     )
     const r = await as(db, P.id, (tx) => tx.query(`update reservas set titulo = 'Novo' where id = $1`, [r1]))
     expect(affected(r)).toBe(1)
+  })
+
+  test('reserva criada por ele mas passada para outro cliente deixa de ser dele', async () => {
+    const r1 = await as(db, P.id, (tx) =>
+      insertReserva(tx, { sala_id: salaSub, criado_por: P.id, cliente_id: P.clienteId, titulo: 'Agora é de Q', ...h(14, 15) }),
+    )
+    await as(db, sec, (tx) => tx.query(`update reservas set cliente_id = $2 where id = $1`, [r1, Q.clienteId]))
+    const lidas = await as(db, P.id, (tx) => tx.query(`select id from reservas where id = $1`, [r1]))
+    expect(lidas.rows).toHaveLength(0)
+    const ocup = await as(db, P.id, (tx) =>
+      tx.query(`select * from agenda_ocupado('${D} 00:00-03', '${D} 23:59-03')`),
+    )
+    expect(ocup.rows).toHaveLength(2) // a de Q de antes + esta
   })
 
   test('perde a reserva quando a sala é retirada', async () => {

@@ -117,7 +117,7 @@ select e.sala_id,
        (e.dia + make_time(e.h + e.offset_h + e.dur_h, 0, 0)) at time zone 'America/Sao_Paulo',
        case when e.canc < 0.08 then 'cancelada' else 'confirmada' end,
        case when e.cli < 0.5 then 'a0000000-0000-4000-8000-000000000001'::uuid
-            else 'a0000000-0000-4000-8000-000000000002'::uuid end
+            else 'a0000000-0000-4000-8000-000000000003'::uuid end
 from escolhidos e;
 
 -- Profissional de teste: cliente ligado ao login, com as salas de Sublocatário liberadas.
@@ -129,6 +129,14 @@ with c as (
 )
 insert into public.clientes_salas (cliente_id, sala_id)
 select c.id, s.id from c cross join public.salas s where s.categoria = 'sublocatario';
+
+-- Parte das reservas das salas de Sublocatário (terças e quintas) passa a ser do profissional de teste;
+-- as demais aparecem para ele só como "Ocupado".
+update public.reservas r
+set cliente_id = (select id from public.clientes where profile_id = 'a0000000-0000-4000-8000-000000000002')
+from public.salas s
+where s.id = r.sala_id and s.categoria = 'sublocatario'
+  and extract(isodow from r.inicio at time zone 'America/Sao_Paulo') in (2, 4);
 
 -- Pedidos de acesso pendentes (fictícios).
 insert into public.solicitacoes_acesso (nome, email, telefone, created_at) values

@@ -28,20 +28,20 @@ describe('toCalendarEvent', () => {
     ativa: true, ativa_desde: '2025-01-01', desativada_em: null,
   }
   const reserva: Reserva = {
-    id: 'r1', sala_id: 's1', cliente_id: null, titulo: 'Reunião', observacoes: null,
+    id: 'r1', sala_id: 's1', cliente_id: 'c1', titulo: 'Reunião', observacoes: null,
     inicio: '2030-03-05T11:00:00+00:00', fim: '2030-03-05T12:00:00+00:00', status: 'confirmada',
     criado_por: 'u1', cancelado_em: null, cancelado_por: null, created_at: '', updated_at: '',
   }
 
   test('mapeia sala, cor, título e horário em SP', () => {
-    const e = toCalendarEvent(reserva, [sala], { id: 'u1', role: 'profissional', cliente_id: null }, new Date('2030-03-01T00:00:00Z'))
+    const e = toCalendarEvent(reserva, [sala], { id: 'u1', role: 'profissional', cliente_id: 'c1' }, new Date('2030-03-01T00:00:00Z'))
     expect(e).toMatchObject({ id: 'r1', title: 'Reunião', resourceId: 's1', color: '#ff0000', editable: true })
     expect(e.start.getHours()).toBe(8)
     expect(e.end.getHours()).toBe(9)
   })
 
-  test('reserva de outro usuário não é editável para básico', () => {
-    const e = toCalendarEvent(reserva, [sala], { id: 'outro', role: 'profissional', cliente_id: null }, new Date('2030-03-01T00:00:00Z'))
+  test('reserva de outro cliente não é editável para o profissional', () => {
+    const e = toCalendarEvent(reserva, [sala], { id: 'outro', role: 'profissional', cliente_id: 'c2' }, new Date('2030-03-01T00:00:00Z'))
     expect(e.editable).toBe(false)
   })
 })

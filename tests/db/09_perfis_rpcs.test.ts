@@ -95,6 +95,12 @@ describe('aprovar_solicitacao', () => {
     expect(n.rows[0].n).toBe(1)
   })
 
+  test('segunda aprovação do mesmo pedido para o mesmo login devolve o cliente já criado, sem erro', async () => {
+    const primeira = (await aprovar(admin, [salaA])).rows[0].v
+    const segunda = (await aprovar(admin, [salaA])).rows[0].v
+    expect(segunda).toBe(primeira)
+  })
+
   test('exige ao menos uma sala', async () => {
     await expect(aprovar(admin, [])).rejects.toMatchObject({ message: 'SALAS_OBRIGATORIAS' })
     await expect(aprovar(admin, null)).rejects.toMatchObject({ message: 'SALAS_OBRIGATORIAS' })

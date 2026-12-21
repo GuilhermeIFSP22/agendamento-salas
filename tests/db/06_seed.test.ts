@@ -39,6 +39,20 @@ describe('seed fictício', () => {
     ])
   })
 
+  test('profissional de teste tem reservas próprias só nas salas dele e não aparece como criador das dos outros', async () => {
+    const { rows } = await db.query<{ proprias: number; fora: number; criadas: number }>(`
+      with p as (select c.id as cliente, c.profile_id from clientes c
+                 join profiles pr on pr.id = c.profile_id where pr.email = 'profissional@teste.local')
+      select
+        (select count(*)::int from reservas r, p where r.cliente_id = p.cliente) as proprias,
+        (select count(*)::int from reservas r join salas s on s.id = r.sala_id, p
+          where r.cliente_id = p.cliente and s.categoria <> 'sublocatario') as fora,
+        (select count(*)::int from reservas r, p where r.criado_por = p.profile_id) as criadas`)
+    expect(rows[0].proprias).toBeGreaterThan(0)
+    expect(rows[0].fora).toBe(0)
+    expect(rows[0].criadas).toBe(0)
+  })
+
   test('há 2 pedidos de acesso pendentes', async () => {
     const { rows } = await db.query<{ n: number }>(`select count(*)::int as n from solicitacoes_acesso`)
     expect(rows[0].n).toBe(2)

@@ -39,7 +39,9 @@ export async function aprovarSolicitacao(id: string, salaIds: string[]): Promise
         return error ? { ok: false, error: mapDbError(error) } : { ok: true }
       },
       remover: async (userId) => {
-        await admin.auth.admin.deleteUser(userId)
+        const { error } = await admin.auth.admin.deleteUser(userId)
+        // Sem isso, sobraria um login órfão que bloqueia novas tentativas com o mesmo e-mail.
+        if (error) console.error('aprovarSolicitacao: falha ao remover usuário convidado', userId, error.message)
       },
     })
     if (!res.ok) return res
