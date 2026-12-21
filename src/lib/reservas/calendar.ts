@@ -28,10 +28,17 @@ export type CalendarEvent = {
   resourceId: string
   color: string
   editable: boolean
-  reserva: Reserva
+  /** Reserva de outra pessoa exibida sem detalhes (perfil profissional). */
+  ocupado: boolean
+  reserva: Reserva | null
 }
 
-export function toCalendarEvent(r: Reserva, salas: Sala[], user: { id: string; role: Role }, now: Date): CalendarEvent {
+export function toCalendarEvent(
+  r: Reserva,
+  salas: Sala[],
+  user: { id: string; role: Role; cliente_id: string | null },
+  now: Date,
+): CalendarEvent {
   const sala = salas.find((s) => s.id === r.sala_id)
   return {
     id: r.id,
@@ -41,7 +48,25 @@ export function toCalendarEvent(r: Reserva, salas: Sala[], user: { id: string; r
     resourceId: r.sala_id,
     color: sala?.cor ?? '#64748b',
     editable: canEditReserva(r, user, now),
+    ocupado: false,
     reserva: r,
+  }
+}
+
+export type OcupadoRow = { sala_id: string; inicio: string; fim: string }
+
+/** Bloco "Ocupado": reserva de outra pessoa, sem título, cliente nem ações. */
+export function toOcupadoEvent(o: OcupadoRow): CalendarEvent {
+  return {
+    id: `ocupado-${o.sala_id}-${o.inicio}`,
+    title: 'Ocupado',
+    start: toSaoPauloDate(o.inicio),
+    end: toSaoPauloDate(o.fim),
+    resourceId: o.sala_id,
+    color: '#94a3b8',
+    editable: false,
+    ocupado: true,
+    reserva: null,
   }
 }
 

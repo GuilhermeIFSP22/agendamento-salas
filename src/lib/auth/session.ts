@@ -16,7 +16,8 @@ export const getSessionProfile = cache(async (): Promise<Profile | null> => {
     .eq('id', userId)
     .maybeSingle()
   if (!profile || !profile.ativo) return null
-  return profile as Profile
+  const { data: cliente } = await supabase.from('clientes').select('id').eq('profile_id', userId).maybeSingle()
+  return { ...profile, cliente_id: (cliente?.id as string | undefined) ?? null } as Profile
 })
 
 /** Exige usuário logado (e opcionalmente admin); redireciona caso contrário. */

@@ -2,7 +2,15 @@ import type { Role } from '@/lib/auth/access'
 
 export type { Role }
 
-export type Profile = { id: string; nome: string; email: string | null; role: Role; ativo: boolean }
+export type Profile = {
+  id: string
+  nome: string
+  email: string | null
+  role: Role
+  ativo: boolean
+  /** Cliente ligado ao login (profissionais). */
+  cliente_id: string | null
+}
 
 export type Sala = {
   id: string
@@ -10,6 +18,7 @@ export type Sala = {
   capacidade: number | null
   descricao: string | null
   cor: string
+  categoria: 'locatario' | 'sublocatario'
   ativa: boolean
   ativa_desde: string
   desativada_em: string | null

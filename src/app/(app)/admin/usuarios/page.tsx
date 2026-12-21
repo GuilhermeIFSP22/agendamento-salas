@@ -8,6 +8,6 @@ export const metadata = { title: 'Usuários · Administração' }
 export default async function UsuariosPage() {
   const eu = await requireProfile({ admin: true })
   const supabase = await createServerClient()
-  const { data } = await supabase.from('profiles').select('id, nome, email, role, ativo').order('nome')
+  const { data } = await supabase.from('profiles').select('id, nome, email, role, ativo').in('role', ['admin', 'secretaria']).order('nome')
   return <UsuariosAdmin usuarios={(data ?? []) as Profile[]} euId={eu.id} />
 }

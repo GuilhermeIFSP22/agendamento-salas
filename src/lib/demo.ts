@@ -3,8 +3,11 @@ import type { Role } from '@/lib/auth/access'
 /** Usuários de teste criados por supabase/seed.sql. */
 const DEMO_EMAILS: Record<Role, string> = {
   admin: 'admin@teste.local',
-  basic: 'basico@teste.local',
+  secretaria: 'secretaria@teste.local',
+  profissional: 'profissional@teste.local',
 }
+
+const PERFIS: Role[] = ['admin', 'secretaria', 'profissional']
 
 /**
  * Modo demonstração (somente ambientes de teste): visitantes entram automaticamente
@@ -19,6 +22,11 @@ export function demoCredentials(role: Role): { email: string; password: string }
   return { email: DEMO_EMAILS[role], password: process.env.DEMO_PASSWORD ?? 'senha123' }
 }
 
-export function outroPerfil(role: Role): Role {
-  return role === 'admin' ? 'basic' : 'admin'
+/** Os outros perfis de teste, para os links "Ver como …" do banner de demonstração. */
+export function outrosPerfis(role: Role): Role[] {
+  return PERFIS.filter((p) => p !== role)
+}
+
+export function perfilDemo(valor: string | null): Role {
+  return PERFIS.includes(valor as Role) ? (valor as Role) : 'admin'
 }

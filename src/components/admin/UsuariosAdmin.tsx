@@ -9,11 +9,11 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { NativeSelect } from '@/components/ui/native-select'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
-import { alterarAtivo, alterarPerfil, convidarUsuario } from '@/app/(app)/admin/usuarios/actions'
-import type { Profile, Role } from '@/lib/types/domain'
+import { alterarAtivo, alterarPerfil, convidarUsuario, type PerfilEquipe } from '@/app/(app)/admin/usuarios/actions'
+import type { Profile } from '@/lib/types/domain'
 
 export function UsuariosAdmin({ usuarios, euId }: { usuarios: Profile[]; euId: string }) {
-  const [convite, setConvite] = useState({ email: '', nome: '', role: 'basic' as Role })
+  const [convite, setConvite] = useState({ email: '', nome: '', role: 'secretaria' as PerfilEquipe })
   const [pending, startTransition] = useTransition()
 
   const run = (p: Promise<{ ok: boolean; error?: string }>, ok: string, after?: () => void) =>
@@ -54,9 +54,9 @@ export function UsuariosAdmin({ usuarios, euId }: { usuarios: Profile[]; euId: s
                         disabled={eu || pending}
                         value={u.role}
                         aria-label={`Perfil de ${u.nome}`}
-                        onChange={(e) => run(alterarPerfil(u.id, e.target.value as Role), 'Perfil atualizado')}
+                        onChange={(e) => run(alterarPerfil(u.id, e.target.value as PerfilEquipe), 'Perfil atualizado')}
                       >
-                        <option value="basic">Básico</option>
+                        <option value="secretaria">Secretária</option>
                         <option value="admin">Administrador</option>
                       </NativeSelect>
                     </TableCell>
@@ -89,7 +89,7 @@ export function UsuariosAdmin({ usuarios, euId }: { usuarios: Profile[]; euId: s
             className="grid gap-3"
             onSubmit={(e) => {
               e.preventDefault()
-              run(convidarUsuario(convite), 'Convite enviado', () => setConvite({ email: '', nome: '', role: 'basic' }))
+              run(convidarUsuario(convite), 'Convite enviado', () => setConvite({ email: '', nome: '', role: 'secretaria' }))
             }}
           >
             <div className="grid gap-1.5">
@@ -102,8 +102,8 @@ export function UsuariosAdmin({ usuarios, euId }: { usuarios: Profile[]; euId: s
             </div>
             <div className="grid gap-1.5">
               <Label htmlFor="crole">Perfil</Label>
-              <NativeSelect id="crole" value={convite.role} onChange={(e) => setConvite({ ...convite, role: e.target.value as Role })}>
-                <option value="basic">Básico</option>
+              <NativeSelect id="crole" value={convite.role} onChange={(e) => setConvite({ ...convite, role: e.target.value as PerfilEquipe })}>
+                <option value="secretaria">Secretária</option>
                 <option value="admin">Administrador</option>
               </NativeSelect>
             </div>

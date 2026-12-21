@@ -47,7 +47,7 @@ export function criarListaView(salas: Sala[], clientes: Cliente[]) {
             <ul className="mt-2 grid gap-2">
               {g.eventos.map((e) => {
                 const sala = salas.find((s) => s.id === e.resourceId)
-                const cliente = clientes.find((c) => c.id === e.reserva.cliente_id)
+                const cliente = clientes.find((c) => c.id === e.reserva?.cliente_id)
                 return (
                   <li key={e.id}>
                     <button

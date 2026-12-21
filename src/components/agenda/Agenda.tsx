@@ -67,7 +67,7 @@ function upsert(lista: Reserva[], r: Reserva): Reserva[] {
 }
 
 export function Agenda(props: {
-  profile: Pick<Profile, 'id' | 'role'>
+  profile: Pick<Profile, 'id' | 'role' | 'cliente_id'>
   salas: Sala[]
   clientes: Cliente[]
   horarios: HorarioVersao[]
@@ -151,8 +151,8 @@ export function Agenda(props: {
 
   const salvarMovimento = useCallback(
     async ({ event, start, end, resourceId }: EventInteractionArgs<CalendarEvent>) => {
-      if (!event.editable) return
       const antes = event.reserva
+      if (!event.editable || !antes) return
       const salaId = (resourceId as string | undefined) ?? antes.sala_id
       const inicio = fromSaoPauloDate(new Date(start))
       const fim = fromSaoPauloDate(new Date(end))
@@ -274,7 +274,7 @@ export function Agenda(props: {
           onEventDrop={salvarMovimento}
           onEventResize={salvarMovimento}
           onSelectSlot={novaReserva}
-          onSelectEvent={(e) => setAberta(e.reserva)}
+          onSelectEvent={(e) => e.reserva && setAberta(e.reserva)}
           eventPropGetter={(e) => ({
             className: cn('agenda-evento', !e.editable && 'agenda-evento--leitura'),
             style: { backgroundColor: e.color, borderColor: e.color },

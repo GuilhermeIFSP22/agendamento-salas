@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, test } from 'vitest'
-import { demoCredentials, isDemoMode, outroPerfil } from '@/lib/demo'
+import { demoCredentials, isDemoMode, outrosPerfis, perfilDemo } from '@/lib/demo'
 
 const original = { ...process.env }
 afterEach(() => {
@@ -27,7 +27,8 @@ describe('modo demonstração', () => {
   test('credenciais dos usuários de teste do seed', () => {
     delete process.env.DEMO_PASSWORD
     expect(demoCredentials('admin')).toEqual({ email: 'admin@teste.local', password: 'senha123' })
-    expect(demoCredentials('basic')).toEqual({ email: 'basico@teste.local', password: 'senha123' })
+    expect(demoCredentials('secretaria')).toEqual({ email: 'secretaria@teste.local', password: 'senha123' })
+    expect(demoCredentials('profissional')).toEqual({ email: 'profissional@teste.local', password: 'senha123' })
   })
 
   test('senha pode vir do ambiente', () => {
@@ -36,7 +37,14 @@ describe('modo demonstração', () => {
   })
 
   test('alternância entre perfis', () => {
-    expect(outroPerfil('admin')).toBe('basic')
-    expect(outroPerfil('basic')).toBe('admin')
+    expect(outrosPerfis('admin')).toEqual(['secretaria', 'profissional'])
+    expect(outrosPerfis('secretaria')).toEqual(['admin', 'profissional'])
+    expect(outrosPerfis('profissional')).toEqual(['admin', 'secretaria'])
+  })
+
+  test('perfil pedido na URL: só aceita perfis conhecidos', () => {
+    expect(perfilDemo('secretaria')).toBe('secretaria')
+    expect(perfilDemo('basic')).toBe('admin')
+    expect(perfilDemo(null)).toBe('admin')
   })
 })

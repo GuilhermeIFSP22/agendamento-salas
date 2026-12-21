@@ -11,7 +11,7 @@ export default async function AgendaPage(props: PageProps<'/agenda'>) {
   const profile = await requireProfile()
   const supabase = await createServerClient()
   const [salas, clientes, horarios, fechamentos, config] = await Promise.all([
-    supabase.from('salas').select('id, nome, capacidade, descricao, cor, ativa, ativa_desde, desativada_em').order('nome'),
+    supabase.from('salas').select('id, nome, capacidade, descricao, cor, categoria, ativa, ativa_desde, desativada_em').order('nome'),
     supabase.from('clientes').select('id, nome, documento, email, telefone').order('nome'),
     supabase.from('horarios_funcionamento').select('id, vigente_desde, horarios').order('vigente_desde'),
     supabase.from('fechamentos').select('data'),
@@ -20,7 +20,7 @@ export default async function AgendaPage(props: PageProps<'/agenda'>) {
 
   return (
     <Agenda
-      profile={{ id: profile.id, role: profile.role }}
+      profile={{ id: profile.id, role: profile.role, cliente_id: profile.cliente_id }}
       salas={(salas.data ?? []) as Sala[]}
       clientes={(clientes.data ?? []) as Cliente[]}
       horarios={(horarios.data ?? []) as HorarioVersao[]}

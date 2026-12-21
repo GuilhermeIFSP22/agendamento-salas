@@ -1,11 +1,10 @@
 import Link from 'next/link'
 import { requireProfile } from '@/lib/auth/session'
-import { isDemoMode, outroPerfil } from '@/lib/demo'
+import { ROTULO_PERFIL } from '@/lib/auth/access'
+import { isDemoMode, outrosPerfis } from '@/lib/demo'
 import { NavLinks } from '@/components/layout/NavLinks'
 import { Button } from '@/components/ui/button'
 import { sair } from '../(auth)/actions'
-
-const ROTULO = { admin: 'Administrador', basic: 'Usuário básico' } as const
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const profile = await requireProfile()
@@ -25,15 +24,13 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         <div className="bg-amber-100 text-amber-950">
           <div className="mx-auto flex max-w-[1600px] flex-wrap items-center gap-x-3 gap-y-1 px-4 py-1.5 text-sm">
             <span>
-              <strong>Modo demonstração</strong> — dados fictícios. Você está como <strong>{ROTULO[profile.role]}</strong>.
+              <strong>Modo demonstração</strong> — dados fictícios. Você está como <strong>{ROTULO_PERFIL[profile.role]}</strong>.
             </span>
-            <Link
-              href={`/demo/perfil?como=${outroPerfil(profile.role)}`}
-              prefetch={false}
-              className="font-medium underline underline-offset-2"
-            >
-              Ver como {ROTULO[outroPerfil(profile.role)].toLowerCase()}
-            </Link>
+            {outrosPerfis(profile.role).map((p) => (
+              <Link key={p} href={`/demo/perfil?como=${p}`} prefetch={false} className="font-medium underline underline-offset-2">
+                Ver como {ROTULO_PERFIL[p].toLowerCase()}
+              </Link>
+            ))}
           </div>
         </div>
       )}
@@ -43,8 +40,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           <NavLinks links={links} />
           <div className="ml-auto flex items-center gap-3 text-sm">
             <span className="hidden text-muted-foreground sm:inline">
-              {profile.nome || profile.email}
-              {profile.role === 'admin' && ' · admin'}
+              {profile.nome || profile.email} · {ROTULO_PERFIL[profile.role]}
             </span>
             {!demo && (
               <form action={sair}>

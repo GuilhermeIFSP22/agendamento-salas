@@ -1,7 +1,13 @@
-export type Role = 'admin' | 'basic'
+export type Role = 'admin' | 'secretaria' | 'profissional'
 export type AccessDecision = 'ok' | 'login' | 'forbidden'
 
-const PUBLIC_ROUTES = ['/login', '/recuperar-senha', '/nova-senha', '/auth/callback', '/auth/confirmar']
+export const ROTULO_PERFIL: Record<Role, string> = {
+  admin: 'Administrador',
+  secretaria: 'Secretária',
+  profissional: 'Profissional',
+}
+
+const PUBLIC_ROUTES = ['/login', '/recuperar-senha', '/nova-senha', '/auth/callback', '/auth/confirmar', '/solicitar-acesso']
 const ADMIN_ROUTES = ['/dashboard', '/admin']
 
 const matches = (pathname: string, base: string) => pathname === base || pathname.startsWith(`${base}/`)

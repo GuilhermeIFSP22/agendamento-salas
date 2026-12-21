@@ -13,16 +13,23 @@ describe('canAccess', () => {
     expect(canAccess('/recuperar-senha', null)).toBe('ok')
     expect(canAccess('/nova-senha', null)).toBe('ok')
     expect(canAccess('/auth/callback', null)).toBe('ok')
+    expect(canAccess('/solicitar-acesso', null)).toBe('ok')
   })
 
-  test('básico não acessa dashboard nem admin', () => {
-    expect(canAccess('/dashboard', 'basic')).toBe('forbidden')
-    expect(canAccess('/admin/salas', 'basic')).toBe('forbidden')
-    expect(canAccess('/admin', 'basic')).toBe('forbidden')
+  test('profissional não acessa dashboard nem admin', () => {
+    expect(canAccess('/dashboard', 'profissional')).toBe('forbidden')
+    expect(canAccess('/admin/salas', 'profissional')).toBe('forbidden')
+    expect(canAccess('/admin', 'profissional')).toBe('forbidden')
   })
 
-  test('básico acessa a agenda', () => {
-    expect(canAccess('/agenda', 'basic')).toBe('ok')
+  test('profissional acessa a agenda', () => {
+    expect(canAccess('/agenda', 'profissional')).toBe('ok')
+  })
+
+  test('secretária não acessa dashboard nem admin, mas acessa a agenda', () => {
+    expect(canAccess('/dashboard', 'secretaria')).toBe('forbidden')
+    expect(canAccess('/admin/clientes', 'secretaria')).toBe('forbidden')
+    expect(canAccess('/agenda', 'secretaria')).toBe('ok')
   })
 
   test('admin acessa tudo', () => {
@@ -32,7 +39,7 @@ describe('canAccess', () => {
   })
 
   test('prefixo parecido não libera rota de admin', () => {
-    expect(canAccess('/administrativo', 'basic')).toBe('ok')
-    expect(canAccess('/dashboards-x', 'basic')).toBe('ok')
+    expect(canAccess('/administrativo', 'profissional')).toBe('ok')
+    expect(canAccess('/dashboards-x', 'profissional')).toBe('ok')
   })
 })

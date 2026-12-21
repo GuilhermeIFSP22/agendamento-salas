@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, test } from 'vitest'
-import { fromSaoPauloDate, gridRange, isDiaAberto, toCalendarEvent, toSaoPauloDate } from '@/lib/reservas/calendar'
+import { fromSaoPauloDate, gridRange, isDiaAberto, toCalendarEvent, toOcupadoEvent, toSaoPauloDate } from '@/lib/reservas/calendar'
 import type { Reserva, Sala } from '@/lib/types/domain'
 
 const tzOriginal = process.env.TZ
@@ -24,7 +24,7 @@ describe('fuso de São Paulo', () => {
 
 describe('toCalendarEvent', () => {
   const sala: Sala = {
-    id: 's1', nome: 'Sala 1', capacidade: 4, descricao: null, cor: '#ff0000',
+    id: 's1', nome: 'Sala 1', capacidade: 4, descricao: null, cor: '#ff0000', categoria: 'locatario',
     ativa: true, ativa_desde: '2025-01-01', desativada_em: null,
   }
   const reserva: Reserva = {
@@ -34,14 +34,14 @@ describe('toCalendarEvent', () => {
   }
 
   test('mapeia sala, cor, título e horário em SP', () => {
-    const e = toCalendarEvent(reserva, [sala], { id: 'u1', role: 'basic' }, new Date('2030-03-01T00:00:00Z'))
+    const e = toCalendarEvent(reserva, [sala], { id: 'u1', role: 'profissional', cliente_id: null }, new Date('2030-03-01T00:00:00Z'))
     expect(e).toMatchObject({ id: 'r1', title: 'Reunião', resourceId: 's1', color: '#ff0000', editable: true })
     expect(e.start.getHours()).toBe(8)
     expect(e.end.getHours()).toBe(9)
   })
 
   test('reserva de outro usuário não é editável para básico', () => {
-    const e = toCalendarEvent(reserva, [sala], { id: 'outro', role: 'basic' }, new Date('2030-03-01T00:00:00Z'))
+    const e = toCalendarEvent(reserva, [sala], { id: 'outro', role: 'profissional', cliente_id: null }, new Date('2030-03-01T00:00:00Z'))
     expect(e.editable).toBe(false)
   })
 })
@@ -88,5 +88,17 @@ describe('visibleRange', () => {
     expect(fmt(visibleRange('week', d))).toEqual([new Date(2030, 2, 4).toDateString(), new Date(2030, 2, 11).toDateString()])
     expect(fmt(visibleRange('month', d))).toEqual([new Date(2030, 1, 25).toDateString(), new Date(2030, 3, 1).toDateString()])
     expect(fmt(visibleRange('agenda', d))).toEqual([new Date(2030, 2, 6).toDateString(), new Date(2030, 3, 5).toDateString()])
+  })
+})
+
+describe('toOcupadoEvent', () => {
+  test('bloco sem detalhes, não editável', () => {
+    const e = toOcupadoEvent({ sala_id: 's1', inicio: '2030-03-05T13:00:00Z', fim: '2030-03-05T14:00:00Z' })
+    expect(e.title).toBe('Ocupado')
+    expect(e.editable).toBe(false)
+    expect(e.ocupado).toBe(true)
+    expect(e.reserva).toBeNull()
+    expect(e.resourceId).toBe('s1')
+    expect(e.id).toBe('ocupado-s1-2030-03-05T13:00:00Z')
   })
 })
