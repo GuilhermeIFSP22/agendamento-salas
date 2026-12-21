@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { formatDuracao, formatPercent, granularidadeEvolucao, parseFiltros, resolvePeriodo } from '@/lib/dashboard/periodos'
+import { formatDuracao, formatMoeda, formatPercent, granularidadeEvolucao, parseFiltros, resolvePeriodo } from '@/lib/dashboard/periodos'
 
 const hoje = new Date(2030, 2, 13) // quarta 13/03/2030
 
@@ -56,5 +56,17 @@ describe('parseFiltros', () => {
   })
   test('preset desconhecido vira padrão', () => {
     expect(parseFiltros({ preset: 'hack' }, hoje).preset).toBe('30d')
+  })
+})
+
+describe('formatMoeda', () => {
+  const n = (s: string) => s.replace(/\u00a0/g, ' ')
+  test('formata em reais', () => {
+    expect(n(formatMoeda(1234.5))).toBe('R$ 1.234,50')
+    expect(n(formatMoeda(0))).toBe('R$ 0,00')
+  })
+  test('nulo vira travessão', () => {
+    expect(formatMoeda(null)).toBe('—')
+    expect(formatMoeda(undefined)).toBe('—')
   })
 })

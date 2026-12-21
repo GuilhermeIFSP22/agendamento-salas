@@ -42,6 +42,13 @@ export function formatPercent(x: number): string {
   return `${(x * 100).toFixed(1).replace('.', ',')}%`
 }
 
+const moeda = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' })
+
+/** 'R$ 1.234,56'; '—' para nulo. */
+export function formatMoeda(v: number | null | undefined): string {
+  return v == null ? '—' : moeda.format(v)
+}
+
 export function formatDuracao(min: number | null | undefined): string {
   if (min == null) return '—'
   const total = Math.round(min)
