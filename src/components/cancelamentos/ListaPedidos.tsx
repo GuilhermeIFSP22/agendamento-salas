@@ -73,7 +73,7 @@ export function ListaPedidos(props: {
     const detalhe = (() => {
       switch (status) {
         case 'pendente':
-          return sala?.categoria === 'locatario' ? 'Aguardando o administrador' : 'Aguardando a secretária ou o administrador'
+          return 'Aguardando aprovação'
         case 'aceito':
           return `Aceito por ${perfil(p.decidido_por_perfil)}${p.decidido_em ? ` em ${quando(p.decidido_em)}` : ''} · horário liberado`
         case 'recusado':
