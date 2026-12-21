@@ -164,3 +164,43 @@ set valor_hora = case when r.inicio < now() - interval '45 days' then round(vh.v
 from public.reservas r
 join public.salas_valor_hora vh on vh.sala_id = r.sala_id
 where rv.reserva_id = r.id;
+
+-- Pedidos de cancelamento (fictícios) do Profissional Teste -------------------
+-- Um recusado e um aceito em reservas passadas, e um pendente na próxima reserva dele.
+do $$
+declare
+  v_cli uuid := (select id from public.clientes where profile_id = 'a0000000-0000-4000-8000-000000000002');
+  v_rec public.reservas%rowtype;
+  v_ace public.reservas%rowtype;
+  v_pen public.reservas%rowtype;
+begin
+  select * into v_rec from public.reservas
+  where cliente_id = v_cli and status = 'confirmada' and fim < now() order by inicio desc limit 1;
+  select * into v_ace from public.reservas
+  where cliente_id = v_cli and status = 'confirmada' and fim < now() and id <> v_rec.id order by inicio desc limit 1;
+  select * into v_pen from public.reservas
+  where cliente_id = v_cli and status = 'confirmada' and inicio > now() order by inicio limit 1;
+
+  insert into public.cancelamentos_solicitados
+    (reserva_id, cliente_id, solicitado_por, motivo, status, decidido_por, decidido_por_perfil, decidido_em,
+     motivo_recusa, visto_pelo_solicitante, created_at)
+  values
+    (v_rec.id, v_cli, 'a0000000-0000-4000-8000-000000000002', 'Paciente pediu para remarcar.', 'recusado',
+     'a0000000-0000-4000-8000-000000000003', 'secretaria', v_rec.inicio - interval '6 hours',
+     'Aviso com pouca antecedência: o horário já estava reservado para você.', false, v_rec.inicio - interval '10 hours');
+
+  update public.reservas set status = 'cancelada' where id = v_ace.id;
+  update public.reservas set cancelado_por = 'a0000000-0000-4000-8000-000000000001',
+                             cancelado_em = v_ace.inicio - interval '5 hours'
+  where id = v_ace.id;
+  insert into public.cancelamentos_solicitados
+    (reserva_id, cliente_id, solicitado_por, motivo, status, decidido_por, decidido_por_perfil, decidido_em,
+     visto_pelo_solicitante, created_at)
+  values
+    (v_ace.id, v_cli, 'a0000000-0000-4000-8000-000000000002', 'Imprevisto familiar.', 'aceito',
+     'a0000000-0000-4000-8000-000000000001', 'admin', v_ace.inicio - interval '5 hours', true,
+     v_ace.inicio - interval '9 hours');
+
+  insert into public.cancelamentos_solicitados (reserva_id, cliente_id, solicitado_por, motivo, created_at)
+  values (v_pen.id, v_cli, 'a0000000-0000-4000-8000-000000000002', 'Vou viajar a trabalho.', now() - interval '1 hour');
+end $$;

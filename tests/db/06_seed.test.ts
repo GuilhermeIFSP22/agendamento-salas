@@ -123,6 +123,20 @@ describe('seed fictício', () => {
     expect(rows[0].recentes).toBe(0)
   })
 
+  test('profissional de teste tem pedidos de cancelamento pendente, aceito e recusado', async () => {
+    const { rows } = await db.query<{ status: string; reserva_status: string }>(`
+      select p.status, r.status as reserva_status
+      from cancelamentos_solicitados p join reservas r on r.id = p.reserva_id
+      join clientes c on c.id = p.cliente_id join profiles pr on pr.id = c.profile_id
+      where pr.email = 'profissional@teste.local'
+      order by p.status`)
+    expect(rows).toEqual([
+      { status: 'aceito', reserva_status: 'cancelada' },
+      { status: 'pendente', reserva_status: 'confirmada' },
+      { status: 'recusado', reserva_status: 'confirmada' },
+    ])
+  })
+
   test('tem ao menos um dia de fechamento sem reservas', async () => {
     const { rows } = await db.query<{ n: number; r: number }>(`
       select count(*)::int as n,

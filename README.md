@@ -8,6 +8,7 @@ Sistema web para reservar salas comerciais e analisar como elas são usadas.
   - *secretária*: vê, cria e remarca reservas nas salas de categoria **Sublocatário**;
   - *profissional*: reserva só nas salas liberadas para ele, sempre em nome próprio, e vê as reservas dos outros apenas como "Ocupado".
 - **Pedido de acesso**: o profissional pede acesso em /solicitar-acesso. O administrador aprova na aba Clientes, escolhe as salas e o sistema envia o convite por e-mail.
+- **Cancelamento com menos de 24h**: o profissional pede o cancelamento, e a secretária ou o administrador aceita ou recusa. Há um sino de aviso no topo e uma aba **Cancelamentos** para acompanhar o andamento.
 - **Dashboards (só administrador)**: taxa de ocupação, ocupação por sala, mapa de calor dia × hora, evolução no tempo e ranking de clientes, além do faturamento previsto (aluguéis mensais, locações por hora, receita perdida, faturamento por sala e evolução).
 - **Administração**: salas (com categoria Locatário/Sublocatário e valores: mensal com histórico para Locatário, por hora para Sublocatário), clientes (com pedidos de acesso e salas liberadas), horário de funcionamento (com histórico de versões), dias de fechamento, intervalo da agenda e usuários (convite por e-mail).
 
@@ -38,7 +39,7 @@ As regras críticas ficam no banco (Postgres/Supabase) e valem mesmo que alguém
      npx supabase link --project-ref SEU_PROJECT_REF   # o ref aparece na URL do painel
      npm run db:push
      ```
-   - **Pelo painel:** abra o **SQL Editor** e execute, **na ordem**, o conteúdo de cada arquivo de `supabase/migrations/` (do `…000001` ao `…000013`).
+   - **Pelo painel:** abra o **SQL Editor** e execute, **na ordem**, o conteúdo de cada arquivo de `supabase/migrations/` (do `…000001` ao `…000014`).
 3. Em **Authentication → Sign In / Providers**:
    - mantenha **Email** habilitado;
    - **desative "Allow new users to sign up"**. Neste sistema, os usuários entram só por convite.
@@ -191,6 +192,20 @@ No ranking de clientes, o valor de cada cliente soma as locações por hora dele
 - **Categoria:** mudar uma sala de Locatário para Sublocatário (ou o contrário) vale a partir do dia da mudança. Os dias anteriores continuam com a categoria antiga.
 - **Valor mensal:** um valor que já está valendo não pode ser excluído nem alterado. Um reajuste deve começar hoje ou depois. Só um valor agendado para o futuro pode ser excluído. O primeiro valor de uma sala pode começar em uma data passada.
 - **Acesso:** liberar uma sala para um cliente vale a partir do dia da liberação. Retirar o acesso não muda a divisão do aluguel nos dias anteriores.
+
+## Cancelamento com menos de 24h
+
+- Com **24h ou mais** de antecedência, quem pode editar a reserva cancela direto, como antes.
+- Com **menos de 24h**, o **profissional** não cancela direto: ele clica em **Solicitar cancelamento** (motivo opcional). A regra vale também no banco.
+- Enquanto o pedido espera, a reserva **continua valendo** e o horário segue ocupado. Na agenda, ela aparece com contorno tracejado e a marca "Cancelamento solicitado".
+- **Quem decide:** o administrador (qualquer sala) ou a secretária (salas Sublocatário). Basta uma decisão.
+  - **Aceitar** cancela a reserva e libera o horário. A reserva entra em "receita perdida".
+  - **Recusar** mantém a reserva. Quem recusa pode escrever um motivo, que o profissional vê.
+- O profissional pode **desistir** do pedido enquanto ele está pendente. Com pedido pendente, ele não pode remarcar a reserva.
+- Se a reserva começar sem decisão, o pedido aparece como **Expirado**, e a reserva continuou valendo.
+- Uma reserva já em andamento só pode ser cancelada pela secretária ou pelo administrador.
+- **Sino:** para a secretária e o administrador, mostra quantos pedidos aguardam decisão. Para o profissional, mostra as decisões que ele ainda não viu. Abrir a aba **Cancelamentos** marca as decisões como vistas.
+- Não há envio de e-mail. Os avisos aparecem só dentro do sistema e atualizam em tempo real.
 
 ## Estrutura
 
