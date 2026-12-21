@@ -176,7 +176,7 @@ Reservas canceladas não contam como uso, mas entram na **taxa de cancelamento**
 Os valores são cadastrados em **Administração › Salas** e só o administrador vê (inclusive no banco, por RLS). O tipo de cobrança segue a categoria da sala:
 
 - **Locatário: aluguel mensal.** Cada valor tem uma data "válido a partir de". Um reajuste cria uma nova versão, e os meses anteriores continuam com o valor antigo. No dashboard, o aluguel é proporcional aos dias: para cada dia em que a sala estava ativa, entra `valor do mês ÷ dias do mês`. Um mês inteiro dá exatamente o valor mensal. Fechamentos contam, porque o aluguel é do mês.
-- **Sublocatário: valor por hora.** Cada reserva **guarda o valor do momento em que foi feita**. Um reajuste não muda as reservas já feitas. Remarcar o horário, mudar a duração ou trocar de sala grava o valor atual da sala. Editar só o título ou o cliente mantém o valor.
+- **Sublocatário: valor por hora.** Cada reserva **guarda o valor do momento em que foi feita**. Um reajuste não muda as reservas já feitas. Remarcar o horário, mudar a duração ou trocar de sala grava o valor atual da sala. Editar só o título ou o cliente mantém o valor. Reservas futuras feitas antes de a sala ter um valor passam a usar o primeiro valor cadastrado; as reservas passadas sem valor continuam somando R$ 0.
 
 O dashboard mostra:
 - o **faturamento previsto**, que soma o aluguel mensal e as horas das reservas confirmadas multiplicadas pelo valor guardado em cada uma;

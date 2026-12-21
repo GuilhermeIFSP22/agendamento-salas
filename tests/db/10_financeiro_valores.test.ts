@@ -101,14 +101,48 @@ describe('acesso aos valores', () => {
   })
 })
 
+describe('reservas feitas antes do valor existir', () => {
+  test('cadastrar o valor por hora preenche as reservas futuras sem valor, e não as passadas', async () => {
+    const subC = await createSala(db, 'Sub C', { categoria: 'sublocatario' })
+    const futura = await criar(subC)
+    const passada = await as(db, null, (tx) =>
+      insertReserva(tx, { sala_id: subC, criado_por: admin, ...h(10, 11, '2020-03-05') }),
+    )
+    await valorHora(subC, 70)
+    expect(Number(await gravado(futura))).toBe(70)
+    expect(await gravado(passada)).toBeNull()
+  })
+
+  test('reajuste não muda reservas futuras que já têm valor', async () => {
+    const r = await criar(subA)
+    await valorHora(subA, 95)
+    expect(Number(await gravado(r))).toBe(80)
+  })
+
+  test('cancelar mantém o valor gravado', async () => {
+    const r = await criar(subA)
+    await valorHora(subA, 95)
+    await as(db, admin, (tx) => tx.query(`update reservas set status = 'cancelada' where id = $1`, [r]))
+    expect(Number(await gravado(r))).toBe(80)
+  })
+})
+
 describe('valor_mensal_vigente', () => {
+  test('não-admin não executa', async () => {
+    await db.query(`insert into salas_valores_mensais (sala_id, vigente_desde, valor) values ($1, '2030-01-01', 3000)`, [loc])
+    const p = await createProfissional(db, { nome: 'P', salas: [loc] })
+    await expect(
+      as(db, p.id, (tx) => tx.query(`select valor_mensal_vigente($1, '2030-03-01')`, [loc])),
+    ).rejects.toMatchObject({ code: '42501' })
+  })
+
   test('pega a versão certa', async () => {
     await db.query(
       `insert into salas_valores_mensais (sala_id, vigente_desde, valor) values ($1, '2030-01-01', 3000), ($1, '2030-03-15', 3300)`,
       [loc],
     )
     const v = (dia: string) =>
-      as(db, admin, async (tx) => (await tx.query<{ v: string | null }>(`select valor_mensal_vigente($1, $2) as v`, [loc, dia])).rows[0].v)
+      as(db, null, async (tx) => (await tx.query<{ v: string | null }>(`select valor_mensal_vigente($1, $2) as v`, [loc, dia])).rows[0].v)
     expect(await v('2029-12-31')).toBeNull()
     expect(Number(await v('2030-03-14'))).toBe(3000)
     expect(Number(await v('2030-03-15'))).toBe(3300)

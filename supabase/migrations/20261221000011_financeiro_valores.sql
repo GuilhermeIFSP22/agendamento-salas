@@ -70,4 +70,30 @@ create trigger reservas_gravar_valor
   after insert or update of inicio, fim, sala_id on public.reservas
   for each row execute function public.gravar_valor_reserva();
 
-revoke execute on function public.valor_mensal_vigente(uuid, date), public.gravar_valor_reserva() from public, anon;
+-- Ao cadastrar ou reajustar o valor por hora: reservas futuras confirmadas da sala que
+-- ainda estão sem valor (feitas antes de existir um preço) passam a usar o valor atual.
+-- Reservas que já têm valor gravado e reservas passadas não mudam.
+create function public.preencher_reservas_sem_valor() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  insert into public.reservas_valores (reserva_id, valor_hora)
+  select r.id, new.valor
+  from public.reservas r
+  join public.salas s on s.id = r.sala_id and s.categoria = 'sublocatario'
+  left join public.reservas_valores rv on rv.reserva_id = r.id
+  where r.sala_id = new.sala_id
+    and r.status = 'confirmada'
+    and r.inicio >= now()
+    and rv.valor_hora is null
+  on conflict (reserva_id) do update set valor_hora = excluded.valor_hora;
+  return null;
+end;
+$$;
+
+create trigger salas_valor_hora_preencher
+  after insert or update of valor on public.salas_valor_hora
+  for each row execute function public.preencher_reservas_sem_valor();
+
+-- Funções security definer sem exigir_admin(): ninguém executa direto (só as funções do dono).
+revoke execute on function public.valor_mensal_vigente(uuid, date), public.gravar_valor_reserva(),
+  public.preencher_reservas_sem_valor() from public, anon, authenticated;
