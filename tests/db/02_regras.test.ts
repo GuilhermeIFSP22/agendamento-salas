@@ -1,29 +1,40 @@
 import { beforeEach, describe, expect, test } from 'vitest'
 import type { PGlite } from '@electric-sql/pglite'
-import { as, createDb, createSala, createUser, insertReserva } from './harness'
+import { as, createDb, createProfissional, createSala, createUser, insertReserva } from './harness'
 
 // 2030-03-05 = terça; 2030-03-09 = sábado. Horário padrão: seg–sex 08:00–18:00.
 const D = '2030-03-05'
 let db: PGlite
 let admin: string
 let basico: string
+let clienteBasico: string
 let sala: string
 
 beforeEach(async () => {
   db = await createDb()
   admin = await createUser(db, { nome: 'Admin', role: 'admin' })
-  basico = await createUser(db, { nome: 'Basico' })
   sala = await createSala(db, 'Sala 1')
+  const p = await createProfissional(db, { nome: 'Profissional', salas: [sala] })
+  basico = p.id
+  clienteBasico = p.clienteId
 })
 
 const reservaAs = (user: string | null, inicio: string, fim: string, extra: { sala_id?: string } = {}) =>
-  as(db, user, (tx) => insertReserva(tx, { sala_id: extra.sala_id ?? sala, criado_por: user ?? admin, inicio, fim }))
+  as(db, user, (tx) =>
+    insertReserva(tx, {
+      sala_id: extra.sala_id ?? sala,
+      criado_por: user ?? admin,
+      cliente_id: user === basico ? clienteBasico : null,
+      inicio,
+      fim,
+    }),
+  )
 
 /** Insere sem passar pelos triggers (simula dado legado / estado já existente). */
 async function insertRaw(inicio: string, fim: string, criado_por: string): Promise<string> {
   await db.exec(`set session_replication_role = replica`)
   try {
-    return await insertReserva(db, { sala_id: sala, criado_por, inicio, fim })
+    return await insertReserva(db, { sala_id: sala, criado_por, cliente_id: criado_por === basico ? clienteBasico : null, inicio, fim })
   } finally {
     await db.exec(`set session_replication_role = origin`)
   }
@@ -97,7 +108,7 @@ describe('edição de reservas existentes', () => {
 })
 
 describe('reservas no passado', () => {
-  test('básico não cria reserva no passado', async () => {
+  test('profissional não cria reserva no passado', async () => {
     await expect(reservaAs(basico, '2020-03-03 10:00-03', '2020-03-03 11:00-03')).rejects.toMatchObject({
       message: 'PASSADO_SOMENTE_ADMIN',
     })
@@ -107,7 +118,7 @@ describe('reservas no passado', () => {
     await expect(reservaAs(admin, '2020-03-03 10:00-03', '2020-03-03 11:00-03')).resolves.toBeTypeOf('string')
   })
 
-  test('básico cancela a própria reserva em andamento', async () => {
+  test('profissional cancela a própria reserva em andamento', async () => {
     const id = await insertRaw(
       new Date(Date.now() - 3600_000).toISOString(),
       new Date(Date.now() + 3600_000).toISOString(),
@@ -118,7 +129,7 @@ describe('reservas no passado', () => {
     ).resolves.toBeTruthy()
   })
 
-  test('básico não move a própria reserva futura para o passado', async () => {
+  test('profissional não move a própria reserva futura para o passado', async () => {
     const id = await reservaAs(basico, `${D} 10:00-03`, `${D} 11:00-03`)
     await expect(
       as(db, basico, (tx) =>
@@ -136,7 +147,7 @@ describe('reservas no passado', () => {
     ).resolves.toBeTruthy()
   })
 
-  test('básico não cancela reserva já encerrada', async () => {
+  test('profissional não cancela reserva já encerrada', async () => {
     const id = await insertRaw('2020-03-03 10:00-03', '2020-03-03 11:00-03', basico)
     await expect(
       as(db, basico, (tx) => tx.query(`update reservas set status = 'cancelada' where id = $1`, [id])),

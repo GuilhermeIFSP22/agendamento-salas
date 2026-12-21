@@ -15,12 +15,12 @@ beforeEach(async () => {
 })
 
 describe('schema core', () => {
-  test('trigger cria profile basic ao cadastrar usuário', async () => {
+  test('trigger cria profile profissional ao cadastrar usuário', async () => {
     const ins = await db.query<{ id: string }>(
       `insert into auth.users (email, raw_user_meta_data) values ('x@t.local', '{"nome":"Fulano"}') returning id`,
     )
     const { rows } = await db.query('select role, nome from profiles where id = $1', [ins.rows[0].id])
-    expect(rows[0]).toEqual({ role: 'basic', nome: 'Fulano' })
+    expect(rows[0]).toEqual({ role: 'profissional', nome: 'Fulano' })
   })
 
   test('recusa reserva sobreposta na mesma sala (23P01)', async () => {

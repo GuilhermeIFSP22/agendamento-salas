@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, test } from 'vitest'
 import type { PGlite } from '@electric-sql/pglite'
-import { as, createDb, createSala, createUser, insertReserva } from './harness'
+import { as, createDb, createProfissional, createSala, createUser, insertReserva } from './harness'
 
 const D = '2030-03-05'
 let db: PGlite
@@ -13,18 +13,19 @@ let reservaA: string
 beforeEach(async () => {
   db = await createDb()
   admin = await createUser(db, { nome: 'Admin', role: 'admin' })
-  a = await createUser(db, { nome: 'A' })
-  b = await createUser(db, { nome: 'B' })
   sala = await createSala(db, 'Sala 1')
+  const pa = await createProfissional(db, { nome: 'A', salas: [sala] })
+  a = pa.id
+  b = (await createProfissional(db, { nome: 'B', salas: [sala] })).id
   reservaA = await as(db, a, (tx) =>
-    insertReserva(tx, { sala_id: sala, criado_por: a, inicio: `${D} 10:00-03`, fim: `${D} 11:00-03` }),
+    insertReserva(tx, { sala_id: sala, criado_por: a, cliente_id: pa.clienteId, inicio: `${D} 10:00-03`, fim: `${D} 11:00-03` }),
   )
 })
 
 const affected = (r: { affectedRows?: number }) => r.affectedRows ?? 0
 
 describe('RLS de reservas', () => {
-  test('básico não altera reserva de outro usuário', async () => {
+  test('profissional não altera reserva de outro usuário', async () => {
     const r = await as(db, b, (tx) => tx.query(`update reservas set titulo = 'X' where id = $1`, [reservaA]))
     expect(affected(r)).toBe(0)
   })
@@ -34,7 +35,7 @@ describe('RLS de reservas', () => {
     expect(affected(r)).toBe(1)
   })
 
-  test('básico não cria reserva em nome de outro usuário', async () => {
+  test('profissional não cria reserva em nome de outro usuário', async () => {
     await expect(
       as(db, b, (tx) => insertReserva(tx, { sala_id: sala, criado_por: a, inicio: `${D} 12:00-03`, fim: `${D} 13:00-03` })),
     ).rejects.toMatchObject({ code: '42501' })
@@ -46,46 +47,47 @@ describe('RLS de reservas', () => {
     expect(affected(rb) + affected(ra)).toBe(0)
   })
 
-  test('todos os usuários ativos veem todas as reservas', async () => {
+  test('profissional vê apenas as próprias reservas', async () => {
     const r = await as(db, b, (tx) => tx.query(`select id from reservas`))
-    expect(r.rows).toHaveLength(1)
+    expect(r.rows).toHaveLength(0)
   })
 })
 
 describe('RLS de histórico, clientes e salas', () => {
-  test('básico não lê histórico; admin lê', async () => {
+  test('profissional não lê histórico; admin lê', async () => {
     const rb = await as(db, a, (tx) => tx.query(`select id from reservas_historico`))
     const ra = await as(db, admin, (tx) => tx.query(`select id from reservas_historico`))
     expect(rb.rows).toHaveLength(0)
     expect(ra.rows.length).toBeGreaterThan(0)
   })
 
-  test('básico cadastra cliente mas não edita', async () => {
-    const ins = await as(db, a, (tx) =>
+  test('secretária cadastra cliente mas não edita', async () => {
+    const sec = await createUser(db, { nome: 'Sec', role: 'secretaria' })
+    const ins = await as(db, sec, (tx) =>
       tx.query<{ id: string }>(`insert into clientes (nome) values ('Cliente X') returning id`),
     )
-    const up = await as(db, a, (tx) => tx.query(`update clientes set nome = 'Y' where id = $1`, [ins.rows[0].id]))
+    const up = await as(db, sec, (tx) => tx.query(`update clientes set nome = 'Y' where id = $1`, [ins.rows[0].id]))
     expect(affected(up)).toBe(0)
   })
 
-  test('básico não cria sala', async () => {
+  test('profissional não cria sala', async () => {
     await expect(as(db, a, (tx) => tx.query(`insert into salas (nome) values ('Nova')`))).rejects.toMatchObject({
       code: '42501',
     })
   })
 
-  test('básico não altera horário de funcionamento', async () => {
+  test('profissional não altera horário de funcionamento', async () => {
     await expect(
       as(db, a, (tx) => tx.query(`insert into horarios_funcionamento (vigente_desde, horarios) values ('2031-01-01', '{}')`)),
     ).rejects.toMatchObject({ code: '42501' })
   })
 
-  test('básico vê apenas o próprio perfil', async () => {
+  test('profissional vê apenas o próprio perfil', async () => {
     const r = await as(db, a, (tx) => tx.query<{ id: string }>(`select id from profiles`))
     expect(r.rows.map((x) => x.id)).toEqual([a])
   })
 
-  test('básico não promove a si mesmo a admin', async () => {
+  test('profissional não promove a si mesmo a admin', async () => {
     const r = await as(db, a, (tx) => tx.query(`update profiles set role = 'admin' where id = $1`, [a]))
     expect(affected(r)).toBe(0)
   })
