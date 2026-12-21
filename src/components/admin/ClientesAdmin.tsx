@@ -6,14 +6,21 @@ import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription,
   AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger,
 } from '@/components/ui/alert-dialog'
+import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
-import { excluirCliente, salvarCliente, type ClienteInput } from '@/app/(app)/admin/clientes/actions'
-import type { Cliente } from '@/lib/types/domain'
+import { SalasLiberadasDialog } from './SalasLiberadasDialog'
+import { contarReservasFora, excluirCliente, salvarCliente, salvarSalasCliente, type ClienteInput } from '@/app/(app)/admin/clientes/actions'
+import { alterarAtivo } from '@/app/(app)/admin/usuarios/actions'
+import { categoriaDoCliente, ROTULO_CATEGORIA } from '@/lib/acesso/categoria'
+import type { Cliente, Sala } from '@/lib/types/domain'
+
+/** Cliente com os dados de acesso (profissionais têm login ligado). */
+export type ClienteLinha = Cliente & { profile_id: string | null; ativo: boolean | null; salas: string[] }
 
 const CAMPOS: { k: 'nome' | 'documento' | 'email' | 'telefone'; label: string; type?: string }[] = [
   { k: 'nome', label: 'Nome' },
@@ -22,8 +29,10 @@ const CAMPOS: { k: 'nome' | 'documento' | 'email' | 'telefone'; label: string; t
   { k: 'telefone', label: 'Telefone' },
 ]
 
-export function ClientesAdmin({ clientes }: { clientes: Cliente[] }) {
+export function ClientesAdmin({ clientes, salas }: { clientes: ClienteLinha[]; salas: Sala[] }) {
   const [edit, setEdit] = useState<ClienteInput | null>(null)
+  const [editSalas, setEditSalas] = useState<ClienteLinha | null>(null)
+  const [aviso, setAviso] = useState<{ ids: string[]; texto: string } | null>(null)
   const [busca, setBusca] = useState('')
   const [pending, startTransition] = useTransition()
   const lista = useMemo(
@@ -50,6 +59,37 @@ export function ClientesAdmin({ clientes }: { clientes: Cliente[] }) {
     })
   }
 
+  function salvarSalas(ids: string[]) {
+    if (!editSalas) return
+    const c = editSalas
+    startTransition(async () => {
+      // 1º clique: avisa se há reservas futuras nas salas removidas; 2º clique (mesma seleção) confirma.
+      const confirmado = aviso && aviso.ids.join() === ids.join()
+      if (!confirmado) {
+        const n = await contarReservasFora(c.id, ids)
+        if (!n.ok) return void toast.error(n.error)
+        if (n.data > 0) {
+          setAviso({ ids, texto: `Este profissional tem ${n.data} reserva(s) futura(s) nas salas removidas. Elas continuam valendo, mas ele deixa de vê-las. Clique em Salvar de novo para confirmar.` })
+          return
+        }
+      }
+      const res = await salvarSalasCliente(c.id, ids)
+      if (!res.ok) return void toast.error(res.error)
+      toast.success('Salas atualizadas')
+      setEditSalas(null)
+      setAviso(null)
+    })
+  }
+
+  function alternarAcesso(c: ClienteLinha) {
+    if (!c.profile_id) return
+    startTransition(async () => {
+      const res = await alterarAtivo(c.profile_id!, !c.ativo)
+      if (res.ok) toast.success(c.ativo ? 'Acesso desativado' : 'Acesso reativado')
+      else toast.error(res.error)
+    })
+  }
+
   return (
     <Card>
       <CardContent className="grid gap-3">
@@ -66,6 +106,9 @@ export function ClientesAdmin({ clientes }: { clientes: Cliente[] }) {
               <TableHead className="hidden md:table-cell">CPF/CNPJ</TableHead>
               <TableHead className="hidden md:table-cell">E-mail</TableHead>
               <TableHead>Telefone</TableHead>
+              <TableHead>Categoria</TableHead>
+              <TableHead className="text-right">Salas</TableHead>
+              <TableHead>Acesso</TableHead>
               <TableHead className="text-right">Ações</TableHead>
             </TableRow>
           </TableHeader>
@@ -76,8 +119,27 @@ export function ClientesAdmin({ clientes }: { clientes: Cliente[] }) {
                 <TableCell className="hidden md:table-cell">{c.documento ?? '—'}</TableCell>
                 <TableCell className="hidden md:table-cell">{c.email ?? '—'}</TableCell>
                 <TableCell>{c.telefone ?? '—'}</TableCell>
-                <TableCell className="space-x-1 text-right">
-                  <Button variant="ghost" size="sm" onClick={() => setEdit({ ...c })}>Editar</Button>
+                <TableCell>{rotuloCategoria(c, salas)}</TableCell>
+                <TableCell className="text-right tabular-nums">{c.profile_id ? c.salas.length : '—'}</TableCell>
+                <TableCell>
+                  {!c.profile_id ? (
+                    <span className="text-muted-foreground">sem login</span>
+                  ) : c.ativo ? (
+                    <Badge>Ativo</Badge>
+                  ) : (
+                    <Badge variant="secondary">Desativado</Badge>
+                  )}
+                </TableCell>
+                <TableCell className="space-x-1 whitespace-nowrap text-right">
+                  {c.profile_id && (
+                    <>
+                      <Button variant="outline" size="sm" disabled={pending} onClick={() => { setAviso(null); setEditSalas(c) }}>Salas</Button>
+                      <Button variant="ghost" size="sm" disabled={pending} onClick={() => alternarAcesso(c)}>
+                        {c.ativo ? 'Desativar acesso' : 'Reativar acesso'}
+                      </Button>
+                    </>
+                  )}
+                  <Button variant="ghost" size="sm" onClick={() => setEdit({ id: c.id, nome: c.nome, documento: c.documento, email: c.email, telefone: c.telefone })}>Editar</Button>
                   <AlertDialog>
                     <AlertDialogTrigger render={<Button variant="ghost" size="sm" className="text-destructive" disabled={pending} />}>
                       Excluir
@@ -100,7 +162,7 @@ export function ClientesAdmin({ clientes }: { clientes: Cliente[] }) {
             ))}
             {lista.length === 0 && (
               <TableRow>
-                <TableCell colSpan={5} className="py-6 text-center text-muted-foreground">Nenhum cliente.</TableCell>
+                <TableCell colSpan={8} className="py-6 text-center text-muted-foreground">Nenhum cliente.</TableCell>
               </TableRow>
             )}
           </TableBody>
@@ -134,6 +196,22 @@ export function ClientesAdmin({ clientes }: { clientes: Cliente[] }) {
           )}
         </DialogContent>
       </Dialog>
+      <SalasLiberadasDialog
+        aberto={!!editSalas}
+        titulo={`Salas de ${editSalas?.nome ?? ''}`}
+        descricao="Marque as salas que este profissional pode locar."
+        salas={salas}
+        iniciais={editSalas?.salas ?? []}
+        aviso={aviso?.texto}
+        pendente={pending}
+        onConfirmar={salvarSalas}
+        onClose={() => { setEditSalas(null); setAviso(null) }}
+      />
     </Card>
   )
+}
+
+function rotuloCategoria(c: ClienteLinha, salas: Sala[]): string {
+  const cat = categoriaDoCliente(c.salas, salas)
+  return cat ? ROTULO_CATEGORIA[cat] : '—'
 }
