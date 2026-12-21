@@ -13,6 +13,8 @@ describe('mapDbError', () => {
     [{ code: 'P0001', message: 'RESERVAS_FUTURAS_AFETADAS' }, 'Existem reservas futuras afetadas por esta mudança.'],
     [{ code: 'P0001', message: 'HORARIO_INVALIDO' }, 'Horário inválido: a abertura deve ser antes do fechamento.'],
     [{ code: 'P0001', message: 'VIGENCIA_NO_PASSADO' }, 'A vigência não pode começar no passado.'],
+    [{ code: 'P0001', message: 'SALAS_OBRIGATORIAS' }, 'Selecione ao menos uma sala.'],
+    [{ code: 'P0001', message: 'SOLICITACAO_NAO_ENCONTRADA' }, 'Este pedido não existe mais.'],
     [{ code: 'XX000', message: 'boom' }, 'Não foi possível salvar. Tente novamente.'],
   ])('%o → %s', (err, msg) => {
     expect(mapDbError(err)).toBe(msg)

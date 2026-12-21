@@ -11,6 +11,8 @@ const POR_MENSAGEM: Record<string, string> = {
   RESERVAS_FUTURAS_AFETADAS: 'Existem reservas futuras afetadas por esta mudança.',
   HORARIO_INVALIDO: 'Horário inválido: a abertura deve ser antes do fechamento.',
   VIGENCIA_NO_PASSADO: 'A vigência não pode começar no passado.',
+  SALAS_OBRIGATORIAS: 'Selecione ao menos uma sala.',
+  SOLICITACAO_NAO_ENCONTRADA: 'Este pedido não existe mais.',
 }
 
 /** Traduz erros do Postgres/Supabase para mensagens em pt-BR para o usuário. */
