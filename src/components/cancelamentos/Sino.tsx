@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { BellIcon } from 'lucide-react'
 import { contarNaoVistos, contarPendentes, PEDIDO_CAMPOS, type PedidoComReserva } from '@/lib/cancelamentos/regras'
+import { topicoUnico } from '@/lib/realtime'
 import { createBrowserClient } from '@/lib/supabase/client'
 import type { Role } from '@/lib/types/domain'
 
@@ -35,7 +36,7 @@ export function SinoCancelamentos({ role }: { role: Role }) {
     }
     carregar()
     const canal = supabase
-      .channel('sino-cancelamentos')
+      .channel(topicoUnico('sino-cancelamentos'))
       .on('postgres_changes', { event: '*', schema: 'public', table: 'cancelamentos_solicitados' }, carregar)
       .subscribe()
     const timer = setInterval(carregar, RECARGA_MS)

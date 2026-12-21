@@ -24,7 +24,7 @@ import { HistoricoReserva } from './HistoricoReserva'
 import { ConfirmarComMotivo } from '@/components/cancelamentos/ConfirmarComMotivo'
 import { cancelarReserva } from '@/app/(app)/agenda/actions'
 import { decidirCancelamento, desistirCancelamento, solicitarCancelamento } from '@/app/(app)/cancelamentos/actions'
-import { precisaAceite } from '@/lib/cancelamentos/regras'
+import { acoesDoPainel, precisaAceite } from '@/lib/cancelamentos/regras'
 import { toSaoPauloDate } from '@/lib/reservas/calendar'
 import type { ActionResult, Cliente, PedidoCancelamento, Reserva, Role, Sala } from '@/lib/types/domain'
 
@@ -39,6 +39,8 @@ export function ReservaPainel(props: {
   onClose: () => void
   onEditar: (r: Reserva) => void
   onCancelada: (id: string) => void
+  /** Pedido como ficou depois de uma ação (atualiza a agenda sem esperar o Realtime). */
+  onPedido: (p: PedidoCancelamento) => void
 }) {
   const r = props.reserva
   const [pending, startTransition] = useTransition()
@@ -49,14 +51,15 @@ export function ReservaPainel(props: {
   const pedido = props.pedido
   const aceite = !!r && profissional && precisaAceite(r.inicio, r.fim, agora)
   const emAndamento = !!r && new Date(r.inicio) <= agora
-  const podeDecidir = !!pedido && !profissional && !emAndamento
+  const acoes = acoesDoPainel({ role: props.role, editavel: props.editavel, temPedido: !!pedido, aceite, emAndamento })
 
-  function executar(acao: () => Promise<ActionResult<null>>, sucesso: string, fechar: boolean, cancelada = false) {
+  function executar(acao: () => Promise<ActionResult<PedidoCancelamento | null>>, sucesso: string, fechar: boolean, cancelada = false) {
     if (!r) return
     startTransition(async () => {
       const res = await acao()
       if (!res.ok) return void toast.error(res.error)
       toast.success(sucesso)
+      if (res.data) props.onPedido(res.data)
       if (cancelada) props.onCancelada(r.id)
       if (fechar) props.onClose()
     })
@@ -128,43 +131,42 @@ export function ReservaPainel(props: {
               </>
             )}
 
-            {podeDecidir && pedido && (
+            {Object.values(acoes).some(Boolean) && (
               <DialogFooter>
-                <ConfirmarComMotivo
-                  gatilho="Recusar"
-                  variante="outline"
-                  titulo="Recusar o cancelamento?"
-                  descricao="A reserva continua valendo. O profissional verá a decisão na aba Cancelamentos."
-                  rotuloMotivo="Motivo da recusa (opcional, o profissional verá)"
-                  confirmar="Recusar"
-                  disabled={pending}
-                  onConfirmar={(motivo) =>
-                    executar(() => decidirCancelamento(pedido.id, false, motivo || null), 'Cancelamento recusado', false)
-                  }
-                />
-                <AlertDialog>
-                  <AlertDialogTrigger render={<Button variant="destructive" disabled={pending} />}>Aceitar cancelamento</AlertDialogTrigger>
-                  <AlertDialogContent>
-                    <AlertDialogHeader>
-                      <AlertDialogTitle>Aceitar o cancelamento?</AlertDialogTitle>
-                      <AlertDialogDescription>
-                        A reserva será cancelada e o horário liberado na agenda. Ela entra como receita perdida.
-                      </AlertDialogDescription>
-                    </AlertDialogHeader>
-                    <AlertDialogFooter>
-                      <AlertDialogCancel>Voltar</AlertDialogCancel>
-                      <AlertDialogAction onClick={() => executar(() => decidirCancelamento(pedido.id, true), 'Cancelamento aceito', true, true)}>
-                        Aceitar
-                      </AlertDialogAction>
-                    </AlertDialogFooter>
-                  </AlertDialogContent>
-                </AlertDialog>
-              </DialogFooter>
-            )}
-
-            {props.editavel && !podeDecidir && (
-              <DialogFooter>
-                {profissional && pedido ? (
+                {acoes.decidir && pedido && (
+                  <>
+                    <ConfirmarComMotivo
+                      gatilho="Recusar"
+                      variante="outline"
+                      titulo="Recusar o cancelamento?"
+                      descricao="A reserva continua valendo. O profissional verá a decisão na aba Cancelamentos."
+                      rotuloMotivo="Motivo da recusa (opcional, o profissional verá)"
+                      confirmar="Recusar"
+                      disabled={pending}
+                      onConfirmar={(motivo) =>
+                        executar(() => decidirCancelamento(pedido.id, false, motivo || null), 'Cancelamento recusado', false)
+                      }
+                    />
+                    <AlertDialog>
+                      <AlertDialogTrigger render={<Button variant="destructive" disabled={pending} />}>Aceitar cancelamento</AlertDialogTrigger>
+                      <AlertDialogContent>
+                        <AlertDialogHeader>
+                          <AlertDialogTitle>Aceitar o cancelamento?</AlertDialogTitle>
+                          <AlertDialogDescription>
+                            A reserva será cancelada e o horário liberado na agenda. Ela entra como receita perdida.
+                          </AlertDialogDescription>
+                        </AlertDialogHeader>
+                        <AlertDialogFooter>
+                          <AlertDialogCancel>Voltar</AlertDialogCancel>
+                          <AlertDialogAction onClick={() => executar(() => decidirCancelamento(pedido.id, true), 'Cancelamento aceito', true, true)}>
+                            Aceitar
+                          </AlertDialogAction>
+                        </AlertDialogFooter>
+                      </AlertDialogContent>
+                    </AlertDialog>
+                  </>
+                )}
+                {acoes.desistir && pedido && (
                   <Button
                     variant="outline"
                     disabled={pending || emAndamento}
@@ -172,11 +174,13 @@ export function ReservaPainel(props: {
                   >
                     Desistir do cancelamento
                   </Button>
-                ) : aceite && emAndamento ? (
+                )}
+                {acoes.avisoEmAndamento && (
                   <p className="text-sm text-muted-foreground">
                     A reserva já começou. Para cancelar, fale com a secretária ou o administrador.
                   </p>
-                ) : aceite ? (
+                )}
+                {acoes.solicitar && (
                   <ConfirmarComMotivo
                     gatilho="Solicitar cancelamento"
                     variante="destructive"
@@ -189,7 +193,8 @@ export function ReservaPainel(props: {
                       executar(() => solicitarCancelamento(r.id, motivo || null), 'Pedido de cancelamento enviado', false)
                     }
                   />
-                ) : (
+                )}
+                {acoes.cancelarDireto && (
                   <AlertDialog>
                     <AlertDialogTrigger render={<Button variant="destructive" disabled={pending} />}>Cancelar reserva</AlertDialogTrigger>
                     <AlertDialogContent>
@@ -201,19 +206,16 @@ export function ReservaPainel(props: {
                       </AlertDialogHeader>
                       <AlertDialogFooter>
                         <AlertDialogCancel>Voltar</AlertDialogCancel>
-                        <AlertDialogAction
-                          onClick={() => executar(() => cancelarReserva(r.id), 'Reserva cancelada', true, true)}
-                        >
+                        <AlertDialogAction onClick={() => executar(() => cancelarReserva(r.id), 'Reserva cancelada', true, true)}>
                           Cancelar reserva
                         </AlertDialogAction>
                       </AlertDialogFooter>
                     </AlertDialogContent>
                   </AlertDialog>
                 )}
-                {!(profissional && pedido) && <Button onClick={() => props.onEditar(r)}>Editar</Button>}
+                {acoes.editar && <Button onClick={() => props.onEditar(r)}>Editar</Button>}
               </DialogFooter>
-            )}
-          </>
+            )}          </>
         )}
       </DialogContent>
     </Dialog>

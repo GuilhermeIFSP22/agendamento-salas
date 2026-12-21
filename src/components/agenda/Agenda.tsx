@@ -30,7 +30,8 @@ import {
   type OcupadoRow,
 } from '@/lib/reservas/calendar'
 import { canCreateAt, canEditReserva } from '@/lib/reservas/permissions'
-import { PEDIDO_CAMPOS } from '@/lib/cancelamentos/regras'
+import { mesclarPedido, PEDIDO_CAMPOS } from '@/lib/cancelamentos/regras'
+import { topicoUnico } from '@/lib/realtime'
 import type { Cliente, HorarioVersao, PedidoCancelamento, Profile, Reserva, Sala } from '@/lib/types/domain'
 import { cn } from '@/lib/utils'
 import './agenda.css'
@@ -157,7 +158,7 @@ export function Agenda(props: {
   // Tempo real: mudanças feitas por outras pessoas aparecem sem recarregar.
   useEffect(() => {
     const canal = supabase
-      .channel('agenda-reservas')
+      .channel(topicoUnico('agenda-reservas'))
       .on('postgres_changes', { event: '*', schema: 'public', table: 'reservas' }, (payload) => {
         if (payload.eventType === 'DELETE') return
         setReservas((prev) => upsert(prev, payload.new as Reserva))
@@ -179,11 +180,11 @@ export function Agenda(props: {
         if (vivo && !error) setPedidos((data ?? []) as PedidoCancelamento[])
       })
     const canal = supabase
-      .channel('agenda-cancelamentos')
+      .channel(topicoUnico('agenda-cancelamentos'))
       .on('postgres_changes', { event: '*', schema: 'public', table: 'cancelamentos_solicitados' }, (payload) => {
         if (payload.eventType === 'DELETE') return
         const p = payload.new as PedidoCancelamento
-        setPedidos((prev) => [...prev.filter((x) => x.id !== p.id), ...(p.status === 'pendente' ? [p] : [])])
+        setPedidos((prev) => mesclarPedido(prev, p))
       })
       .subscribe()
     return () => {
@@ -389,6 +390,7 @@ export function Agenda(props: {
         editavel={!!aberta && canEditReserva(aberta, props.profile, new Date())}
         role={props.profile.role}
         pedido={aberta ? (pedidoPorReserva.get(aberta.id) ?? null) : null}
+        onPedido={(p) => setPedidos((prev) => mesclarPedido(prev, p))}
         salas={props.salas}
         clientes={clientes}
         onClose={() => setAberta(null)}

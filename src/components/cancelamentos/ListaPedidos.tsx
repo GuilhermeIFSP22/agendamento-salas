@@ -13,6 +13,7 @@ import { decidirCancelamento, desistirCancelamento } from '@/app/(app)/cancelame
 import { ROTULO_PERFIL } from '@/lib/auth/access'
 import { ordenarPedidos, ROTULO_STATUS, statusEfetivo, type PedidoComReserva, type StatusEfetivo } from '@/lib/cancelamentos/regras'
 import { toSaoPauloDate } from '@/lib/reservas/calendar'
+import { topicoUnico } from '@/lib/realtime'
 import { createBrowserClient } from '@/lib/supabase/client'
 import type { ActionResult, Role, Sala } from '@/lib/types/domain'
 
@@ -47,7 +48,7 @@ export function ListaPedidos(props: {
   // Decisões e novos pedidos aparecem sem recarregar a página.
   useEffect(() => {
     const canal = supabase
-      .channel('lista-cancelamentos')
+      .channel(topicoUnico('lista-cancelamentos'))
       .on('postgres_changes', { event: '*', schema: 'public', table: 'cancelamentos_solicitados' }, () => router.refresh())
       .subscribe()
     return () => {
@@ -55,7 +56,7 @@ export function ListaPedidos(props: {
     }
   }, [supabase, router])
 
-  function executar(acao: () => Promise<ActionResult<null>>, sucesso: string) {
+  function executar(acao: () => Promise<ActionResult<unknown>>, sucesso: string) {
     startTransition(async () => {
       const res = await acao()
       if (!res.ok) return void toast.error(res.error)

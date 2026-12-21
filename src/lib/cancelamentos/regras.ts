@@ -1,4 +1,4 @@
-import type { PedidoCancelamento, Reserva, StatusPedido } from '@/lib/types/domain'
+import type { PedidoCancelamento, Reserva, Role, StatusPedido } from '@/lib/types/domain'
 
 /** Colunas de cancelamentos_solicitados lidas pelo front. */
 export const PEDIDO_CAMPOS =
@@ -52,4 +52,51 @@ export function contarPendentes(pedidos: PedidoComReserva[], now: Date): number 
 /** Decididos ou expirados que o profissional ainda não viu. */
 export function contarNaoVistos(pedidos: PedidoComReserva[], now: Date): number {
   return pedidos.filter((p) => !p.visto_pelo_solicitante && efetivo(p, now) !== 'pendente').length
+}
+
+/** Aplica um pedido (de uma ação ou do Realtime) à lista de pendentes da agenda. */
+export function mesclarPedido(lista: PedidoCancelamento[], p: PedidoCancelamento): PedidoCancelamento[] {
+  const sem = lista.filter((x) => x.id !== p.id)
+  return p.status === 'pendente' ? [...sem, p] : sem
+}
+
+export type AcoesPainel = {
+  decidir: boolean
+  desistir: boolean
+  solicitar: boolean
+  cancelarDireto: boolean
+  editar: boolean
+  avisoEmAndamento: boolean
+}
+
+/** Quais ações o painel da reserva mostra para cada perfil e situação. */
+export function acoesDoPainel(s: {
+  role: Role
+  editavel: boolean
+  temPedido: boolean
+  /** Profissional dentro das 24h (precisaAceite). */
+  aceite: boolean
+  emAndamento: boolean
+}): AcoesPainel {
+  const profissional = s.role === 'profissional'
+  const decidir = s.temPedido && !profissional && !s.emAndamento
+  if (profissional) {
+    const livre = s.editavel && !s.temPedido
+    return {
+      decidir: false,
+      desistir: s.editavel && s.temPedido,
+      solicitar: livre && s.aceite && !s.emAndamento,
+      cancelarDireto: livre && !s.aceite,
+      editar: livre,
+      avisoEmAndamento: livre && s.aceite && s.emAndamento,
+    }
+  }
+  return {
+    decidir,
+    desistir: false,
+    solicitar: false,
+    cancelarDireto: s.editavel && !decidir,
+    editar: s.editavel,
+    avisoEmAndamento: false,
+  }
 }
