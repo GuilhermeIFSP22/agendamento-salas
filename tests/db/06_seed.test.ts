@@ -100,6 +100,29 @@ describe('seed fictício', () => {
     expect(rows[0].pico_hora).toBeLessThan(16)
   })
 
+  test('financeiro de teste tem valores', async () => {
+    const { rows } = await as(db, adminId, (tx) =>
+      tx.query<{ faturamento_mensal: string; faturamento_hora: string; reservas_sem_valor: number; salas_sem_valor: number }>(
+        `select * from financeiro_kpis(current_date - 90, current_date + 30, null)`,
+      ),
+    )
+    expect(Number(rows[0].faturamento_mensal)).toBeGreaterThan(0)
+    expect(Number(rows[0].faturamento_hora)).toBeGreaterThan(0)
+    expect(rows[0].reservas_sem_valor).toBe(0)
+    expect(rows[0].salas_sem_valor).toBe(0)
+  })
+
+  test('reservas antigas por hora guardam o valor antigo', async () => {
+    const { rows } = await db.query<{ antigas: number; recentes: number }>(`
+      select count(*) filter (where r.inicio < now() - interval '45 days' and rv.valor_hora < vh.valor)::int as antigas,
+             count(*) filter (where r.inicio >= now() - interval '45 days' and rv.valor_hora is distinct from vh.valor)::int as recentes
+      from reservas r
+      join reservas_valores rv on rv.reserva_id = r.id
+      join salas_valor_hora vh on vh.sala_id = r.sala_id`)
+    expect(rows[0].antigas).toBeGreaterThan(0)
+    expect(rows[0].recentes).toBe(0)
+  })
+
   test('tem ao menos um dia de fechamento sem reservas', async () => {
     const { rows } = await db.query<{ n: number; r: number }>(`
       select count(*)::int as n,

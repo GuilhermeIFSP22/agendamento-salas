@@ -8,8 +8,8 @@ Sistema web para reservar salas comerciais e analisar como elas são usadas.
   - *secretária*: vê, cria e remarca reservas nas salas de categoria **Sublocatário**;
   - *profissional*: reserva só nas salas liberadas para ele, sempre em nome próprio, e vê as reservas dos outros apenas como "Ocupado".
 - **Pedido de acesso**: o profissional pede acesso em /solicitar-acesso. O administrador aprova na aba Clientes, escolhe as salas e o sistema envia o convite por e-mail.
-- **Dashboards (só administrador)**: taxa de ocupação, ocupação por sala, mapa de calor dia × hora, evolução no tempo e ranking de clientes.
-- **Administração**: salas (com categoria Locatário/Sublocatário), clientes (com pedidos de acesso e salas liberadas), horário de funcionamento (com histórico de versões), dias de fechamento, intervalo da agenda e usuários (convite por e-mail).
+- **Dashboards (só administrador)**: taxa de ocupação, ocupação por sala, mapa de calor dia × hora, evolução no tempo e ranking de clientes, além do faturamento previsto (aluguéis mensais, locações por hora, receita perdida, faturamento por sala e evolução).
+- **Administração**: salas (com categoria Locatário/Sublocatário e valores: mensal com histórico para Locatário, por hora para Sublocatário), clientes (com pedidos de acesso e salas liberadas), horário de funcionamento (com histórico de versões), dias de fechamento, intervalo da agenda e usuários (convite por e-mail).
 
 As regras críticas ficam no banco (Postgres/Supabase) e valem mesmo que alguém tente burlar a interface:
 - não há duas reservas sobrepostas na mesma sala;
@@ -38,7 +38,7 @@ As regras críticas ficam no banco (Postgres/Supabase) e valem mesmo que alguém
      npx supabase link --project-ref SEU_PROJECT_REF   # o ref aparece na URL do painel
      npm run db:push
      ```
-   - **Pelo painel:** abra o **SQL Editor** e execute, **na ordem**, o conteúdo de cada arquivo de `supabase/migrations/` (do `…000001` ao `…000009`).
+   - **Pelo painel:** abra o **SQL Editor** e execute, **na ordem**, o conteúdo de cada arquivo de `supabase/migrations/` (do `…000001` ao `…000012`).
 3. Em **Authentication → Sign In / Providers**:
    - mantenha **Email** habilitado;
    - **desative "Allow new users to sign up"**. Neste sistema, os usuários entram só por convite.
@@ -170,6 +170,22 @@ As horas disponíveis de cada dia seguem a **versão do horário vigente naquele
 - contam cada sala só nos dias em que ela existia e estava ativa.
 
 Reservas canceladas não contam como uso, mas entram na **taxa de cancelamento**. Todos os horários são tratados no fuso **America/Sao_Paulo**.
+
+## Valores e faturamento
+
+Os valores são cadastrados em **Administração › Salas** e só o administrador vê (inclusive no banco, por RLS). O tipo de cobrança segue a categoria da sala:
+
+- **Locatário: aluguel mensal.** Cada valor tem uma data "válido a partir de". Um reajuste cria uma nova versão, e os meses anteriores continuam com o valor antigo. No dashboard, o aluguel é proporcional aos dias: para cada dia em que a sala estava ativa, entra `valor do mês ÷ dias do mês`. Um mês inteiro dá exatamente o valor mensal. Fechamentos contam, porque o aluguel é do mês.
+- **Sublocatário: valor por hora.** Cada reserva **guarda o valor do momento em que foi feita**. Um reajuste não muda as reservas já feitas. Remarcar o horário, mudar a duração ou trocar de sala grava o valor atual da sala. Editar só o título ou o cliente mantém o valor.
+
+O dashboard mostra:
+- o **faturamento previsto**, que soma o aluguel mensal e as horas das reservas confirmadas multiplicadas pelo valor guardado em cada uma;
+- a **receita perdida**, que é o mesmo cálculo feito sobre as reservas canceladas;
+- o faturamento por sala e a evolução do faturamento.
+
+Um aviso aparece quando há reservas ou salas sem valor cadastrado no período, e essas reservas somam R$ 0.
+
+No ranking de clientes, o valor de cada cliente soma as locações por hora dele e uma parte do aluguel das salas Locatário liberadas para ele. Quando a sala está liberada para mais de um cliente, o aluguel é dividido igualmente entre eles.
 
 ## Estrutura
 

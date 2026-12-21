@@ -142,3 +142,27 @@ where s.id = r.sala_id and s.categoria = 'sublocatario'
 insert into public.solicitacoes_acesso (nome, email, telefone, created_at) values
   ('Fernanda Lima', 'fernanda.lima@exemplo.com', '(11) 98888-0001', now() - interval '2 days'),
   ('Ricardo Souza', 'ricardo.souza@exemplo.com', '(11) 98888-0002', now() - interval '3 hours');
+
+-- Valores (fictícios) -------------------------------------------------------
+-- Locatário: aluguel mensal desde a criação das salas; Sala 1 com reajuste de 10% há 2 meses.
+insert into public.salas_valores_mensais (sala_id, vigente_desde, valor, criado_por)
+select s.id, current_date - 365, v.valor, 'a0000000-0000-4000-8000-000000000001'
+from (values ('Sala 1', 3000.00), ('Sala 2', 1800.00), ('Sala 3', 4200.00), ('Sala 4', 2500.00)) v(nome, valor)
+join public.salas s on s.nome = v.nome;
+insert into public.salas_valores_mensais (sala_id, vigente_desde, valor, criado_por)
+select id, (date_trunc('month', current_date) - interval '2 months')::date, 3300.00, 'a0000000-0000-4000-8000-000000000001'
+from public.salas where nome = 'Sala 1';
+
+-- Sublocatário: valor por hora atual.
+insert into public.salas_valor_hora (sala_id, valor)
+select s.id, v.valor
+from (values ('Sala 5', 60.00), ('Sala 6', 150.00)) v(nome, valor)
+join public.salas s on s.nome = v.nome;
+
+-- As reservas acima foram criadas antes dos valores: grava o valor "do momento da locação".
+-- Reservas com mais de 45 dias usam o valor antigo (10% menor); as demais, o atual.
+update public.reservas_valores rv
+set valor_hora = case when r.inicio < now() - interval '45 days' then round(vh.valor * 0.9, 2) else vh.valor end
+from public.reservas r
+join public.salas_valor_hora vh on vh.sala_id = r.sala_id
+where rv.reserva_id = r.id;
