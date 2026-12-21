@@ -23,9 +23,11 @@ import {
   horariosVigentes,
   isDiaAberto,
   toCalendarEvent,
+  toOcupadoEvent,
   visibleRange,
   type AgendaView,
   type CalendarEvent,
+  type OcupadoRow,
 } from '@/lib/reservas/calendar'
 import { canCreateAt, canEditReserva } from '@/lib/reservas/permissions'
 import type { Cliente, HorarioVersao, Profile, Reserva, Sala } from '@/lib/types/domain'
@@ -58,6 +60,9 @@ const MESSAGES = {
   showMore: (n: number) => `+${n} mais`,
 }
 
+/** Intervalo de recarga dos blocos "Ocupado" do profissional (o Realtime não os entrega). */
+const RECARGA_OCUPADOS_MS = 30_000
+
 const RESERVA_CAMPOS =
   'id, sala_id, cliente_id, titulo, observacoes, inicio, fim, status, criado_por, cancelado_em, cancelado_por, created_at, updated_at'
 
@@ -78,6 +83,9 @@ export function Agenda(props: {
   const supabase = useMemo(() => createBrowserClient(), [])
   const salasAtivas = useMemo(() => props.salas.filter((s) => s.ativa), [props.salas])
   const [reservas, setReservas] = useState<Reserva[]>([])
+  const [ocupados, setOcupados] = useState<OcupadoRow[]>([])
+  const profissional = props.profile.role === 'profissional'
+  const clienteFixo = profissional ? (props.clientes.find((c) => c.id === props.profile.cliente_id) ?? null) : null
   const [clientes, setClientes] = useState(props.clientes)
   const [view, setView] = useState<AgendaView>('day')
   const [date, setDate] = useState<Date>(() =>
@@ -119,6 +127,30 @@ export function Agenda(props: {
     }
   }, [supabase, view, date])
 
+  // Profissional: reservas de outras pessoas, sem detalhes, recarregadas periodicamente.
+  useEffect(() => {
+    if (!profissional) return
+    const { start, end } = visibleRange(view, date)
+    let vivo = true
+    const carregar = () =>
+      supabase
+        .rpc('agenda_ocupado', { p_de: fromSaoPauloDate(start), p_ate: fromSaoPauloDate(end) })
+        .then(({ data, error }) => {
+          if (vivo && !error) setOcupados((data ?? []) as OcupadoRow[])
+        })
+    carregar()
+    const timer = setInterval(carregar, RECARGA_OCUPADOS_MS)
+    const aoVoltar = () => {
+      if (document.visibilityState === 'visible') carregar()
+    }
+    document.addEventListener('visibilitychange', aoVoltar)
+    return () => {
+      vivo = false
+      clearInterval(timer)
+      document.removeEventListener('visibilitychange', aoVoltar)
+    }
+  }, [supabase, profissional, view, date])
+
   // Tempo real: mudanças feitas por outras pessoas aparecem sem recarregar.
   useEffect(() => {
     const canal = supabase
@@ -138,9 +170,10 @@ export function Agenda(props: {
     () =>
       reservas
         .filter((r) => filtro.includes(r.sala_id))
-        .map((r) => toCalendarEvent(r, props.salas, props.profile, agora)),
+        .map((r) => toCalendarEvent(r, props.salas, props.profile, agora))
+        .concat(ocupados.filter((o) => filtro.includes(o.sala_id)).map(toOcupadoEvent)),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [reservas, filtro, props.salas, props.profile],
+    [reservas, ocupados, filtro, props.salas, props.profile],
   )
   const resources = useMemo(() => salasAtivas.filter((s) => filtro.includes(s.id)), [salasAtivas, filtro])
   const views = useMemo(
@@ -234,6 +267,15 @@ export function Agenda(props: {
     />
   )
 
+  if (profissional && salasAtivas.length === 0) {
+    return (
+      <div className="rounded-xl border bg-background p-8 text-center shadow-sm">
+        <p className="font-medium">Nenhuma sala liberada para você ainda</p>
+        <p className="mt-1 text-sm text-muted-foreground">Assim que o administrador liberar suas salas, elas aparecem aqui.</p>
+      </div>
+    )
+  }
+
   return (
     <div className="grid gap-3 lg:grid-cols-[260px_minmax(0,1fr)] lg:items-start">
       <div className="flex items-center gap-2 lg:hidden">
@@ -276,7 +318,7 @@ export function Agenda(props: {
           onSelectSlot={novaReserva}
           onSelectEvent={(e) => e.reserva && setAberta(e.reserva)}
           eventPropGetter={(e) => ({
-            className: cn('agenda-evento', !e.editable && 'agenda-evento--leitura'),
+            className: cn('agenda-evento', !e.editable && 'agenda-evento--leitura', e.ocupado && 'agenda-evento--ocupado'),
             style: { backgroundColor: e.color, borderColor: e.color },
           })}
           slotPropGetter={(d) => (slotForaDoHorario(d) ? { className: 'agenda-slot--fechado' } : {})}
@@ -311,6 +353,7 @@ export function Agenda(props: {
         horarios={props.horarios}
         fechamentos={props.fechamentos}
         role={props.profile.role}
+        clienteFixo={clienteFixo}
         onClienteCriado={(c) => setClientes((l) => [...l, c].sort((a, b) => a.nome.localeCompare(b.nome)))}
         onSaved={(r) => setReservas((prev) => upsert(prev, r))}
       />

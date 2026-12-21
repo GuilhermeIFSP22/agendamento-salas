@@ -13,7 +13,7 @@ import { Textarea } from '@/components/ui/textarea'
 import { ClienteCombobox } from './ClienteCombobox'
 import { atualizarReserva, criarReserva } from '@/app/(app)/agenda/actions'
 import { createBrowserClient } from '@/lib/supabase/client'
-import { TZ, agoraSP, horariosVigentes, isDiaAberto } from '@/lib/reservas/calendar'
+import { TZ, agoraSP, horariosVigentes, isDiaAberto, type OcupadoRow } from '@/lib/reservas/calendar'
 import { ocupadosDoDia, opcoesFim, opcoesInicio, paraHora, paraMinutos, type Ocupado } from '@/lib/reservas/disponibilidade'
 import type { Cliente, HorarioVersao, Horarios, Reserva, Role, Sala } from '@/lib/types/domain'
 
@@ -36,6 +36,8 @@ type Props = {
   horarios: HorarioVersao[]
   fechamentos: string[]
   role: Role
+  /** Profissional: o cliente é sempre ele mesmo e não pode ser trocado. */
+  clienteFixo?: Cliente | null
   onClienteCriado: (c: Cliente) => void
   onSaved: (r: Reserva) => void
 }
@@ -61,7 +63,7 @@ function Formulario(props: Props & { draft: ReservaDraft }) {
   const [inicio, setInicio] = useState(format(draft.inicio, 'HH:mm'))
   const [fim, setFim] = useState(format(draft.fim, 'HH:mm'))
   const [titulo, setTitulo] = useState(draft.titulo)
-  const [clienteId, setClienteId] = useState<string | null>(draft.cliente_id)
+  const [clienteId, setClienteId] = useState<string | null>(props.clienteFixo?.id ?? draft.cliente_id)
   const [obs, setObs] = useState(draft.observacoes ?? '')
   const [erro, setErro] = useState<string | null>(null)
   const [pending, startTransition] = useTransition()
@@ -72,20 +74,35 @@ function Formulario(props: Props & { draft: ReservaDraft }) {
   useEffect(() => {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(data)) return
     let vivo = true
-    createBrowserClient()
-      .from('reservas')
-      .select('id, inicio, fim, status')
-      .eq('sala_id', salaId)
-      .eq('status', 'confirmada')
-      .lt('inicio', isoSP(data, '23:59'))
-      .gt('fim', isoSP(data, '00:00'))
-      .then(({ data: rows }) => {
-        if (vivo) setOcupacao({ chave: `${salaId}|${data}`, ocupados: ocupadosDoDia(rows ?? [], data, draft.id) })
-      })
+    const supabase = createBrowserClient()
+    const de = isoSP(data, '00:00')
+    const ate = isoSP(data, '23:59')
+    // O profissional só lê as próprias reservas; as dos outros vêm sem detalhes de agenda_ocupado.
+    const alheias =
+      props.role === 'profissional'
+        ? supabase.rpc('agenda_ocupado', { p_de: de, p_ate: ate }).then(({ data: rows }) =>
+            ((rows ?? []) as OcupadoRow[])
+              .filter((o) => o.sala_id === salaId)
+              .map((o) => ({ id: `ocupado-${o.inicio}`, inicio: o.inicio, fim: o.fim, status: 'confirmada' })),
+          )
+        : Promise.resolve([])
+    Promise.all([
+      supabase
+        .from('reservas')
+        .select('id, inicio, fim, status')
+        .eq('sala_id', salaId)
+        .eq('status', 'confirmada')
+        .lt('inicio', ate)
+        .gt('fim', de)
+        .then(({ data: rows }) => rows ?? []),
+      alheias,
+    ]).then(([proprias, outras]) => {
+      if (vivo) setOcupacao({ chave: `${salaId}|${data}`, ocupados: ocupadosDoDia([...proprias, ...outras], data, draft.id) })
+    })
     return () => {
       vivo = false
     }
-  }, [salaId, data, draft.id])
+  }, [salaId, data, draft.id, props.role])
 
   const carregando = ocupacao?.chave !== chave
   const dia = useMemo(() => parse(data, 'yyyy-MM-dd', new Date()), [data])
@@ -93,7 +110,7 @@ function Formulario(props: Props & { draft: ReservaDraft }) {
   const aberto = isDiaAberto(horariosDia, props.fechamentos, dia)
   const faixa = aberto ? ((horariosDia[String(dia.getDay()) as keyof Horarios] as [string, string]) ?? null) : null
 
-  // Usuário básico não reserva horários que já passaram.
+  // Só o admin reserva horários que já passaram.
   const hoje = format(agoraSP(), 'yyyy-MM-dd')
   const minimo =
     props.role === 'admin' ? undefined : data < hoje ? 24 * 60 : data === hoje ? paraMinutos(format(agoraSP(), 'HH:mm')) : undefined
@@ -113,7 +130,7 @@ function Formulario(props: Props & { draft: ReservaDraft }) {
     setErro(null)
     const input = {
       sala_id: salaId,
-      cliente_id: clienteId,
+      cliente_id: props.clienteFixo?.id ?? clienteId,
       titulo,
       observacoes: obs.trim() ? obs : null,
       inicio: isoSP(data, inicioEf),
@@ -196,7 +213,11 @@ function Formulario(props: Props & { draft: ReservaDraft }) {
 
       <div className="grid gap-2">
         <Label>Cliente</Label>
-        <ClienteCombobox clientes={props.clientes} value={clienteId} onChange={setClienteId} onCreated={props.onClienteCriado} />
+        {props.clienteFixo ? (
+          <p className="rounded-md border bg-muted/40 px-3 py-2 text-sm">{props.clienteFixo.nome}</p>
+        ) : (
+          <ClienteCombobox clientes={props.clientes} value={clienteId} onChange={setClienteId} onCreated={props.onClienteCriado} />
+        )}
       </div>
 
       <div className="grid gap-2">

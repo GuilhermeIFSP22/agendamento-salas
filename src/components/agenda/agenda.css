@@ -19,3 +19,11 @@
 .agenda-wrapper .agenda-slot--fechado { background: repeating-linear-gradient(135deg, var(--muted) 0 6px, transparent 6px 12px); }
 .agenda-wrapper .agenda-dia--fechado { background: repeating-linear-gradient(135deg, var(--muted) 0 6px, transparent 6px 12px); }
 .agenda-wrapper .rbc-agenda-view table.rbc-agenda-table tbody > tr > td { padding: 0.5rem; }
+
+/* Reserva de outra pessoa vista pelo profissional: sem detalhes, sem ações. */
+.agenda-wrapper .agenda-evento--ocupado {
+  cursor: default;
+  opacity: 0.85;
+  background-image: repeating-linear-gradient(45deg, transparent 0 6px, rgb(255 255 255 / 0.18) 6px 12px);
+}
+
