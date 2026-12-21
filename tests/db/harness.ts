@@ -47,7 +47,7 @@ let userSeq = 0
 /** Cria usuário em auth.users (o trigger cria o profile) e ajusta o perfil. */
 export async function createUser(
   db: PGlite,
-  opts: { nome: string; role?: 'admin' | 'basic'; ativo?: boolean },
+  opts: { nome: string; role?: 'admin' | 'secretaria' | 'profissional'; ativo?: boolean },
 ): Promise<string> {
   userSeq += 1
   const email = `user${userSeq}@teste.local`
@@ -58,10 +58,27 @@ export async function createUser(
   const id = rows[0].id
   await db.query(`update public.profiles set role = $2, ativo = $3 where id = $1`, [
     id,
-    opts.role ?? 'basic',
+    opts.role ?? 'profissional',
     opts.ativo ?? true,
   ])
   return id
+}
+
+/** Profissional com login, cliente ligado e salas liberadas. */
+export async function createProfissional(
+  db: PGlite,
+  opts: { nome: string; salas: string[] },
+): Promise<{ id: string; clienteId: string }> {
+  const id = await createUser(db, { nome: opts.nome, role: 'profissional' })
+  const { rows } = await db.query<{ id: string }>(
+    `insert into public.clientes (nome, profile_id) values ($1, $2) returning id`,
+    [opts.nome, id],
+  )
+  const clienteId = rows[0].id
+  for (const sala of opts.salas) {
+    await db.query(`insert into public.clientes_salas (cliente_id, sala_id) values ($1, $2)`, [clienteId, sala])
+  }
+  return { id, clienteId }
 }
 
 export async function createSala(db: Q, nome = 'Sala', extra: Record<string, unknown> = {}): Promise<string> {
