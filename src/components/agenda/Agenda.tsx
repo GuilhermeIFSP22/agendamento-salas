@@ -11,6 +11,9 @@ import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { ReservaModal, type ReservaDraft } from './ReservaModal'
 import { ReservaPainel } from './ReservaPainel'
+import { EscopoSerieDialog, type EscopoSerie } from './EscopoSerieDialog'
+import { ResumoSerieDialog, type ResumoSerie } from './ResumoSerieDialog'
+import { alterarSerieAPartir } from '@/app/(app)/agenda/series-actions'
 import { AgendaFiltros } from './AgendaFiltros'
 import { salasVisiveis } from '@/lib/agenda-filtros'
 import { criarListaView } from './ListaView'
@@ -67,7 +70,7 @@ const MESSAGES = {
 const RECARGA_OCUPADOS_MS = 30_000
 
 const RESERVA_CAMPOS =
-  'id, sala_id, cliente_id, titulo, observacoes, inicio, fim, status, criado_por, cancelado_em, cancelado_por, created_at, updated_at'
+  'id, sala_id, cliente_id, titulo, observacoes, inicio, fim, status, criado_por, cancelado_em, cancelado_por, created_at, updated_at, serie_id, serie_ordem'
 
 function upsert(lista: Reserva[], r: Reserva): Reserva[] {
   const sem = lista.filter((x) => x.id !== r.id)
@@ -100,6 +103,9 @@ export function Agenda(props: {
   const filtro = useMemo(() => salasVisiveis(marcadas, salasAtivas.map((s) => s.id)), [marcadas, salasAtivas])
   const [draft, setDraft] = useState<ReservaDraft | null>(null)
   const [aberta, setAberta] = useState<Reserva | null>(null)
+  const [recarga, setRecarga] = useState(0)
+  const [resumoSerie, setResumoSerie] = useState<ResumoSerie | null>(null)
+  const [movimentoPendente, setMovimentoPendente] = useState<{ antes: Reserva; inicio: string; fim: string; salaId: string } | null>(null)
   const [painelAberto, setPainelAberto] = useState(false)
   const chave = `${view}|${date.toDateString()}`
   const [carregadoPara, setCarregadoPara] = useState<string | null>(null)
@@ -111,7 +117,7 @@ export function Agenda(props: {
     if (window.innerWidth < 768) setView('agenda')
   }, [])
 
-  // Carrega as reservas do período visível.
+  // Carrega as reservas do período visível (recarga > 0 força recarregar após operações em série).
   useEffect(() => {
     const { start, end } = visibleRange(view, date)
     let vivo = true
@@ -130,7 +136,7 @@ export function Agenda(props: {
     return () => {
       vivo = false
     }
-  }, [supabase, view, date])
+  }, [supabase, view, date, recarga])
 
   // Profissional: reservas de outras pessoas, sem detalhes, recarregadas periodicamente.
   useEffect(() => {
@@ -224,18 +230,24 @@ export function Agenda(props: {
         toast.error('Esse horário já está reservado nesta sala.')
         return
       }
-      setReservas((prev) => upsert(prev, { ...antes, inicio, fim, sala_id: salaId })) // otimista
-      const res = await atualizarReserva(antes.id, { inicio, fim, sala_id: salaId })
-      if (!res.ok) {
-        setReservas((prev) => upsert(prev, antes)) // reverte
-        toast.error(res.error)
-      } else {
-        setReservas((prev) => upsert(prev, res.data))
-        toast.success('Reserva atualizada')
-      }
+      // Sessão de série: pergunta o alcance antes de mover (o bloco fica no lugar até a escolha).
+      if (antes.serie_id) return setMovimentoPendente({ antes, inicio, fim, salaId })
+      await moverSessao(antes, inicio, fim, salaId)
     },
     [events],
   )
+
+  async function moverSessao(antes: Reserva, inicio: string, fim: string, salaId: string) {
+    setReservas((prev) => upsert(prev, { ...antes, inicio, fim, sala_id: salaId })) // otimista
+    const res = await atualizarReserva(antes.id, { inicio, fim, sala_id: salaId })
+    if (!res.ok) {
+      setReservas((prev) => upsert(prev, antes)) // reverte
+      toast.error(res.error)
+    } else {
+      setReservas((prev) => upsert(prev, res.data))
+      toast.success('Reserva atualizada')
+    }
+  }
 
   /** Salas em que a seleção na grade pode cair: a coluna da sala (visão Dia) ou todas as exibidas. */
   const salasDaSelecao = (resourceId: unknown) =>
@@ -263,6 +275,31 @@ export function Agenda(props: {
     setDraft({ sala_id: candidatas[0], inicio, fim, titulo: '', cliente_id: null, observacoes: null })
   }
 
+  function aposSerie(resumo: ResumoSerie | null) {
+    setRecarga((n) => n + 1)
+    if (resumo) setResumoSerie(resumo)
+  }
+
+  async function aplicarMovimento(escopo: EscopoSerie) {
+    const m = movimentoPendente
+    setMovimentoPendente(null)
+    if (!m) return
+    if (escopo === 'so-esta') return moverSessao(m.antes, m.inicio, m.fim, m.salaId)
+    const minutos = (novo: string, antigo: string) => Math.round((Date.parse(novo) - Date.parse(antigo)) / 60_000)
+    const res = await alterarSerieAPartir(m.antes.id, {
+      sala_id: m.salaId,
+      titulo: m.antes.titulo,
+      observacoes: m.antes.observacoes,
+      cliente_id: m.antes.cliente_id,
+      deslocInicioMin: minutos(m.inicio, m.antes.inicio),
+      deslocFimMin: minutos(m.fim, m.antes.fim),
+    })
+    if (!res.ok) return void toast.error(res.error)
+    const titulo = `${res.data.alteradas} ${res.data.alteradas === 1 ? 'sessão alterada' : 'sessões alteradas'}`
+    if (res.data.falhas.length === 0) toast.success(titulo)
+    aposSerie(res.data.falhas.length ? { titulo, falhas: res.data.falhas } : null)
+  }
+
   function editar(r: Reserva) {
     setAberta(null)
     setDraft({
@@ -273,6 +310,7 @@ export function Agenda(props: {
       titulo: r.titulo,
       cliente_id: r.cliente_id,
       observacoes: r.observacoes,
+      serie_id: r.serie_id ?? null,
     })
   }
 
@@ -400,6 +438,14 @@ export function Agenda(props: {
         clienteFixo={clienteFixo}
         onClienteCriado={(c) => setClientes((l) => [...l, c].sort((a, b) => a.nome.localeCompare(b.nome)))}
         onSaved={(r) => setReservas((prev) => upsert(prev, r))}
+        onSerie={aposSerie}
+      />
+      <ResumoSerieDialog resumo={resumoSerie} onClose={() => setResumoSerie(null)} />
+      <EscopoSerieDialog
+        aberto={!!movimentoPendente}
+        acao="editar"
+        onEscolher={aplicarMovimento}
+        onVoltar={() => setMovimentoPendente(null)}
       />
       <ReservaPainel
         reserva={aberta}
@@ -412,6 +458,7 @@ export function Agenda(props: {
         onClose={() => setAberta(null)}
         onEditar={editar}
         onCancelada={(id) => setReservas((prev) => prev.filter((r) => r.id !== id))}
+        onSerie={aposSerie}
       />
     </div>
   )

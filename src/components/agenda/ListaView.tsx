@@ -2,7 +2,7 @@
 
 import { addDays, differenceInMinutes, format, isToday, startOfDay } from 'date-fns'
 import { ptBR } from 'date-fns/locale'
-import { CalendarXIcon, LockIcon, UserIcon } from 'lucide-react'
+import { CalendarXIcon, LockIcon, UserIcon, RepeatIcon } from 'lucide-react'
 import type { NavigateAction } from 'react-big-calendar'
 import { agruparPorDia } from '@/lib/reservas/lista'
 import { formatDuracao } from '@/lib/dashboard/periodos'
@@ -63,7 +63,10 @@ export function criarListaView(salas: Sala[], clientes: Cliente[]) {
                         <span className="text-xs text-muted-foreground">{formatDuracao(differenceInMinutes(e.end, e.start))}</span>
                       </span>
                       <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                        <span className="truncate font-medium">{e.title}</span>
+                        <span className="flex items-center gap-1.5 truncate font-medium">
+                          {e.title}
+                          {e.reserva?.serie_id && <RepeatIcon className="size-3.5 shrink-0 text-muted-foreground" aria-label="Faz parte de uma série" />}
+                        </span>
                         <span className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-muted-foreground">
                           <span className="flex items-center gap-1.5">
                             <span className="size-2 rounded-full" style={{ background: e.color }} aria-hidden />

@@ -21,6 +21,9 @@ import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Separator } from '@/components/ui/separator'
 import { HistoricoReserva } from './HistoricoReserva'
+import { SerieSelo } from './SerieSelo'
+import type { ResumoSerie } from './ResumoSerieDialog'
+import { cancelarSerieAPartir } from '@/app/(app)/agenda/series-actions'
 import { ConfirmarComMotivo } from '@/components/cancelamentos/ConfirmarComMotivo'
 import { cancelarReserva } from '@/app/(app)/agenda/actions'
 import { decidirCancelamento, desistirCancelamento, solicitarCancelamento } from '@/app/(app)/cancelamentos/actions'
@@ -41,6 +44,8 @@ export function ReservaPainel(props: {
   onCancelada: (id: string) => void
   /** Pedido como ficou depois de uma ação (atualiza a agenda sem esperar o Realtime). */
   onPedido: (p: PedidoCancelamento) => void
+  /** Após cancelar "esta e as próximas": recarrega a agenda e mostra o resumo, se houver falhas. */
+  onSerie?: (resumo: ResumoSerie | null) => void
 }) {
   const r = props.reserva
   const [pending, startTransition] = useTransition()
@@ -52,6 +57,21 @@ export function ReservaPainel(props: {
   const aceite = !!r && profissional && precisaAceite(r.inicio, r.fim, agora)
   const emAndamento = !!r && new Date(r.inicio) <= agora
   const acoes = acoesDoPainel({ role: props.role, editavel: props.editavel, temPedido: !!pedido, aceite, emAndamento })
+
+  function cancelarSerie(motivo: string) {
+    if (!r) return
+    startTransition(async () => {
+      const res = await cancelarSerieAPartir(r.id, motivo || null)
+      if (!res.ok) return void toast.error(res.error)
+      const { canceladas, pedidosCriados, falhas } = res.data
+      const partes = [`${canceladas} ${canceladas === 1 ? 'sessão cancelada' : 'sessões canceladas'}`]
+      if (pedidosCriados) partes.push(`${pedidosCriados} ${pedidosCriados === 1 ? 'virou pedido' : 'viraram pedidos'} de cancelamento`)
+      const titulo = partes.join(' · ')
+      if (falhas.length === 0) toast.success(titulo)
+      props.onSerie?.(falhas.length ? { titulo, falhas } : null)
+      props.onClose()
+    })
+  }
 
   function executar(acao: () => Promise<ActionResult<PedidoCancelamento | null>>, sucesso: string, fechar: boolean, cancelada = false) {
     if (!r) return
@@ -76,6 +96,7 @@ export function ReservaPainel(props: {
                 {r.titulo}
               </DialogTitle>
               <DialogDescription className="flex flex-wrap gap-1.5">
+                {r.serie_id && <SerieSelo serieId={r.serie_id} ordem={r.serie_ordem} />}
                 {!props.editavel && <Badge variant="secondary">Somente leitura</Badge>}
                 {pedido && <Badge variant="outline" className="border-amber-400 text-amber-800">Cancelamento solicitado</Badge>}
               </DialogDescription>
@@ -197,7 +218,9 @@ export function ReservaPainel(props: {
                 )}
                 {acoes.cancelarDireto && (
                   <AlertDialog>
-                    <AlertDialogTrigger render={<Button variant="destructive" disabled={pending} />}>Cancelar reserva</AlertDialogTrigger>
+                    <AlertDialogTrigger render={<Button variant="destructive" disabled={pending} />}>
+                      {r.serie_id ? 'Cancelar só esta' : 'Cancelar reserva'}
+                    </AlertDialogTrigger>
                     <AlertDialogContent>
                       <AlertDialogHeader>
                         <AlertDialogTitle>Cancelar esta reserva?</AlertDialogTitle>
@@ -213,6 +236,22 @@ export function ReservaPainel(props: {
                       </AlertDialogFooter>
                     </AlertDialogContent>
                   </AlertDialog>
+                )}
+                {r.serie_id && (acoes.cancelarDireto || acoes.solicitar) && (
+                  <ConfirmarComMotivo
+                    gatilho="Cancelar esta e as próximas"
+                    variante="outline"
+                    titulo="Cancelar esta e as próximas sessões?"
+                    descricao={
+                      profissional
+                        ? 'As sessões a partir desta serão canceladas. As que faltam menos de 24h viram pedido de cancelamento para aprovação.'
+                        : 'As sessões a partir desta serão canceladas. Elas continuam no histórico e nas análises.'
+                    }
+                    rotuloMotivo="Motivo (opcional)"
+                    confirmar="Cancelar sessões"
+                    disabled={pending}
+                    onConfirmar={cancelarSerie}
+                  />
                 )}
                 {acoes.editar && <Button onClick={() => props.onEditar(r)}>Editar</Button>}
               </DialogFooter>

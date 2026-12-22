@@ -11,6 +11,11 @@ import { Label } from '@/components/ui/label'
 import { NativeSelect } from '@/components/ui/native-select'
 import { Textarea } from '@/components/ui/textarea'
 import { ClienteCombobox } from './ClienteCombobox'
+import { EscopoSerieDialog, type EscopoSerie } from './EscopoSerieDialog'
+import { RepetirCampos, REPETIR_VAZIO, fimDaSerie, type RepetirValor } from './RepetirCampos'
+import type { ResumoSerie } from './ResumoSerieDialog'
+import { alterarSerieAPartir, criarSerie } from '@/app/(app)/agenda/series-actions'
+import { resumoTexto } from '@/lib/series/motivos'
 import { atualizarReserva, criarReserva } from '@/app/(app)/agenda/actions'
 import { createBrowserClient } from '@/lib/supabase/client'
 import { TZ, agoraSP, horariosVigentes, isDiaAberto, type OcupadoRow } from '@/lib/reservas/calendar'
@@ -24,6 +29,7 @@ export type ReservaDraft = {
   fim: Date
   titulo: string
   cliente_id: string | null
+  serie_id?: string | null
   observacoes: string | null
 }
 
@@ -40,6 +46,8 @@ type Props = {
   clienteFixo?: Cliente | null
   onClienteCriado: (c: Cliente) => void
   onSaved: (r: Reserva) => void
+  /** Após criar/alterar uma série: recarrega a agenda e mostra o resumo, se houver datas de fora. */
+  onSerie?: (resumo: ResumoSerie | null) => void
 }
 
 export function ReservaModal(props: Props) {
@@ -67,6 +75,9 @@ function Formulario(props: Props & { draft: ReservaDraft }) {
   const [obs, setObs] = useState(draft.observacoes ?? '')
   const [erro, setErro] = useState<string | null>(null)
   const [pending, startTransition] = useTransition()
+  const [repetir, setRepetir] = useState<RepetirValor>(REPETIR_VAZIO)
+  type EntradaReserva = { sala_id: string; cliente_id: string | null; titulo: string; observacoes: string | null; inicio: string; fim: string }
+  const [escopoPendente, setEscopoPendente] = useState<EntradaReserva | null>(null)
   const [ocupacao, setOcupacao] = useState<{ chave: string; ocupados: Ocupado[] } | null>(null)
 
   // Reservas já existentes na sala/dia escolhidos.
@@ -124,11 +135,71 @@ function Formulario(props: Props & { draft: ReservaDraft }) {
   const ajustado = !carregando && inicios.length > 0 && inicio === format(draft.inicio, 'HH:mm') && inicioEf !== inicio
   const semHorario = !carregando && inicios.length === 0
 
+  function concluir(r: Reserva) {
+    toast.success(draft.id ? 'Reserva atualizada' : 'Reserva criada')
+    props.onSaved(r)
+    props.onClose()
+  }
+
+  function salvarSerie(input: EntradaReserva, fimSerie: string) {
+    startTransition(async () => {
+      const res = await criarSerie({
+        sala_id: input.sala_id,
+        cliente_id: input.cliente_id,
+        titulo: input.titulo,
+        observacoes: input.observacoes,
+        frequencia: repetir.frequencia!,
+        data_inicio: data,
+        data_fim: fimSerie,
+        hora_inicio: inicioEf,
+        hora_fim: fimEf,
+      })
+      if (!res.ok) {
+        if (res.puladas?.length) {
+          props.onSerie?.({ titulo: 'Nenhuma sessão pôde ser criada', falhas: res.puladas })
+          props.onClose()
+        } else setErro(res.error)
+        return
+      }
+      const { criadas, puladas } = res.data
+      const titulo = resumoTexto(criadas.length, criadas.length + puladas.length)
+      if (puladas.length === 0) toast.success(titulo)
+      props.onSerie?.(puladas.length ? { titulo, falhas: puladas } : null)
+      props.onClose()
+    })
+  }
+
+  function aplicarEscopo(escopo: EscopoSerie) {
+    const input = escopoPendente!
+    setEscopoPendente(null)
+    startTransition(async () => {
+      if (escopo === 'so-esta') {
+        const res = await atualizarReserva(draft.id!, input)
+        if (!res.ok) return setErro(res.error)
+        return concluir(res.data)
+      }
+      const minutos = (a: string, b: Date) => Math.round((Date.parse(a) - fromZonedTime(b, TZ).getTime()) / 60_000)
+      const res = await alterarSerieAPartir(draft.id!, {
+        sala_id: input.sala_id,
+        titulo: input.titulo,
+        observacoes: input.observacoes,
+        cliente_id: input.cliente_id,
+        deslocInicioMin: minutos(input.inicio, draft.inicio),
+        deslocFimMin: minutos(input.fim, draft.fim),
+      })
+      if (!res.ok) return setErro(res.error)
+      const titulo = `${res.data.alteradas} ${res.data.alteradas === 1 ? 'sessão alterada' : 'sessões alteradas'}`
+      if (res.data.falhas.length === 0) toast.success(titulo)
+      props.onSerie?.(res.data.falhas.length ? { titulo, falhas: res.data.falhas } : null)
+      props.onClose()
+    })
+  }
+
   function salvar(e: React.FormEvent) {
     e.preventDefault()
     if (!inicioEf || !fimEf) return
     setErro(null)
-    const input = {
+    const input: EntradaReserva = {
       sala_id: salaId,
       cliente_id: props.clienteFixo?.id ?? clienteId,
       titulo,
@@ -136,15 +207,16 @@ function Formulario(props: Props & { draft: ReservaDraft }) {
       inicio: isoSP(data, inicioEf),
       fim: isoSP(data, fimEf),
     }
+    if (!draft.id && repetir.frequencia) {
+      const fimSerie = fimDaSerie(repetir, data)
+      if (!fimSerie) return setErro('Escolha quando a série termina.')
+      return salvarSerie(input, fimSerie)
+    }
+    if (draft.id && draft.serie_id) return setEscopoPendente(input)
     startTransition(async () => {
       const res = draft.id ? await atualizarReserva(draft.id, input) : await criarReserva(input)
-      if (!res.ok) {
-        setErro(res.error)
-        return
-      }
-      toast.success(draft.id ? 'Reserva atualizada' : 'Reserva criada')
-      props.onSaved(res.data)
-      props.onClose()
+      if (!res.ok) return setErro(res.error)
+      concluir(res.data)
     })
   }
 
@@ -225,7 +297,13 @@ function Formulario(props: Props & { draft: ReservaDraft }) {
         <Textarea id="obs" rows={3} maxLength={1000} value={obs} onChange={(e) => setObs(e.target.value)} />
       </div>
 
+      {!draft.id && (
+        <RepetirCampos dataInicio={data} horaInicio={inicioEf} horaFim={fimEf} valor={repetir} onChange={setRepetir} />
+      )}
+
       {erro && <p className="rounded-md bg-destructive/10 px-3 py-2 text-sm text-destructive">{erro}</p>}
+
+      <EscopoSerieDialog aberto={!!escopoPendente} acao="editar" onEscolher={aplicarEscopo} onVoltar={() => setEscopoPendente(null)} />
 
       <DialogFooter>
         <Button type="button" variant="outline" onClick={props.onClose}>
