@@ -110,3 +110,15 @@ describe('toOcupadoEvent', () => {
     expect(e.id).toBe('ocupado-s1-2030-03-05T13:00:00Z')
   })
 })
+
+describe('paciente no bloco da agenda', () => {
+  test('título do bloco inclui o nome do paciente', () => {
+    const sala = { id: 's1', nome: 'Sala 1', capacidade: 4, descricao: null, cor: '#ff0000', ativa: true, ativa_desde: '2025-01-01', desativada_em: null } as never
+    const r = {
+      id: 'r1', sala_id: 's1', cliente_id: null, titulo: 'Sessão', observacoes: null, paciente: 'Maria Souza',
+      inicio: '2030-03-05T11:00:00+00:00', fim: '2030-03-05T12:00:00+00:00', status: 'confirmada',
+      criado_por: 'u1', cancelado_em: null, cancelado_por: null, created_at: '', updated_at: '',
+    } as never
+    expect(toCalendarEvent(r, [sala], { id: 'u1', role: 'admin' } as never, new Date('2030-03-01T00:00:00Z')).title).toBe('Sessão · Maria Souza')
+  })
+})

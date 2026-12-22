@@ -45,7 +45,7 @@ export function toCalendarEvent(
   const sala = salas.find((s) => s.id === r.sala_id)
   return {
     id: r.id,
-    title: pedidoPendente ? `Cancelamento solicitado · ${r.titulo}` : r.titulo,
+    title: `${pedidoPendente ? 'Cancelamento solicitado · ' : ''}${r.titulo}${r.paciente ? ` · ${r.paciente}` : ''}`,
     start: toSaoPauloDate(r.inicio),
     end: toSaoPauloDate(r.fim),
     resourceId: r.sala_id,

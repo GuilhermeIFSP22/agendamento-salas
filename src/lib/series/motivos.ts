@@ -101,6 +101,7 @@ export type MudancaSerie = {
   titulo?: string
   observacoes?: string | null
   cliente_id?: string | null
+  paciente?: string | null
   deslocInicioMin: number
   deslocFimMin: number
 }
@@ -117,5 +118,7 @@ export function paramsAlteracao(reservaId: string, m: MudancaSerie) {
     p_desloc_fim: `${m.deslocFimMin} minutes`,
     p_limpar_observacoes: m.observacoes === null,
     p_limpar_cliente: m.cliente_id === null,
+    p_paciente: m.paciente ?? null,
+    p_limpar_paciente: m.paciente === null,
   }
 }

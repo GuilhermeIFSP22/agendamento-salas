@@ -49,6 +49,8 @@ export type Reserva = {
   created_at: string
   updated_at: string
   serie_id?: string | null
+  /** Nome do paciente (texto livre, digitado por quem reserva). */
+  paciente?: string | null
   serie_ordem?: number | null
 }
 

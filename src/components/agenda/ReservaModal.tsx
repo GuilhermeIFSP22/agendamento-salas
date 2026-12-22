@@ -32,6 +32,7 @@ export type ReservaDraft = {
   cliente_id: string | null
   serie_id?: string | null
   observacoes: string | null
+  paciente?: string | null
 }
 
 type Props = {
@@ -74,11 +75,20 @@ function Formulario(props: Props & { draft: ReservaDraft }) {
   const [titulo, setTitulo] = useState(draft.titulo)
   const [clienteId, setClienteId] = useState<string | null>(props.clienteFixo?.id ?? draft.cliente_id)
   const [obs, setObs] = useState(draft.observacoes ?? '')
+  const [paciente, setPaciente] = useState(draft.paciente ?? '')
   const [erro, setErro] = useState<string | null>(null)
   const [pending, startTransition] = useTransition()
   const [repetir, setRepetir] = useState<RepetirValor>(REPETIR_VAZIO)
   const [semSessoes, setSemSessoes] = useState<FalhaSerie[] | null>(null)
-  type EntradaReserva = { sala_id: string; cliente_id: string | null; titulo: string; observacoes: string | null; inicio: string; fim: string }
+  type EntradaReserva = {
+    sala_id: string
+    cliente_id: string | null
+    titulo: string
+    observacoes: string | null
+    paciente: string | null
+    inicio: string
+    fim: string
+  }
   const [escopoPendente, setEscopoPendente] = useState<EntradaReserva | null>(null)
   const [ocupacao, setOcupacao] = useState<{ chave: string; ocupados: Ocupado[] } | null>(null)
 
@@ -150,6 +160,7 @@ function Formulario(props: Props & { draft: ReservaDraft }) {
         cliente_id: input.cliente_id,
         titulo: input.titulo,
         observacoes: input.observacoes,
+        paciente: input.paciente,
         frequencia: repetir.frequencia!,
         intervalo: regraDoValor(repetir)?.intervalo,
         unidade: regraDoValor(repetir)?.unidade ?? null,
@@ -188,6 +199,7 @@ function Formulario(props: Props & { draft: ReservaDraft }) {
         ...(input.sala_id !== draft.sala_id ? { sala_id: input.sala_id } : {}),
         ...(input.titulo !== draft.titulo ? { titulo: input.titulo } : {}),
         ...(input.observacoes !== (draft.observacoes || null) ? { observacoes: input.observacoes } : {}),
+        ...(input.paciente !== (draft.paciente || null) ? { paciente: input.paciente } : {}),
         ...(input.cliente_id !== draft.cliente_id ? { cliente_id: input.cliente_id } : {}),
         deslocInicioMin: minutos(input.inicio, draft.inicio),
         deslocFimMin: minutos(input.fim, draft.fim),
@@ -210,6 +222,7 @@ function Formulario(props: Props & { draft: ReservaDraft }) {
       cliente_id: props.clienteFixo?.id ?? clienteId,
       titulo,
       observacoes: obs.trim() ? obs : null,
+      paciente: paciente.trim() || null,
       inicio: isoSP(data, inicioEf),
       fim: isoSP(data, fimEf),
     }
@@ -290,13 +303,24 @@ function Formulario(props: Props & { draft: ReservaDraft }) {
         {ajustado && <span className="text-amber-700">O horário selecionado não estava livre; ajustamos para o próximo disponível.</span>}
       </div>
 
-      <div className="grid gap-2">
-        <Label>Cliente</Label>
-        {props.clienteFixo ? (
-          <p className="rounded-md border bg-muted/40 px-3 py-2 text-sm">{props.clienteFixo.nome}</p>
-        ) : (
+      {/* Profissional: a reserva fica no nome dele (cliente fixo); ele só digita o paciente. */}
+      {!props.clienteFixo && (
+        <div className="grid gap-2">
+          <Label>Cliente</Label>
           <ClienteCombobox clientes={props.clientes} value={clienteId} onChange={setClienteId} onCreated={props.onClienteCriado} />
-        )}
+        </div>
+      )}
+
+      <div className="grid gap-2">
+        <Label htmlFor="paciente">Paciente</Label>
+        <Input
+          id="paciente"
+          maxLength={120}
+          autoComplete="off"
+          value={paciente}
+          onChange={(e) => setPaciente(e.target.value)}
+          placeholder="Nome do paciente (opcional)"
+        />
       </div>
 
       <div className="grid gap-2">

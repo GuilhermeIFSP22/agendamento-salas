@@ -28,6 +28,7 @@ const mudancaSchema = z.object({
   titulo: z.string().trim().min(1, 'Informe um título.').max(120, 'Título muito longo (máx. 120).').optional(),
   observacoes: z.string().max(1000, 'Observações muito longas (máx. 1000).').nullable().optional(),
   cliente_id: z.uuid().nullable().optional(),
+  paciente: z.string().trim().max(120, 'Nome do paciente muito longo (máx. 120).').nullable().optional(),
   deslocInicioMin: z.number().int('Deslocamento inválido.'),
   deslocFimMin: z.number().int('Deslocamento inválido.'),
 })
@@ -63,6 +64,7 @@ export async function criarSerie(input: SerieInput): Promise<CriarSerieResult> {
     p_intervalo: s.intervalo ?? 1,
     p_unidade: s.frequencia === 'personalizada' ? (s.unidade ?? null) : null,
     p_dias_semana: s.frequencia === 'personalizada' && s.unidade === 'semana' ? (s.dias_semana ?? null) : null,
+    p_paciente: s.paciente || null,
   })
   if (error) {
     if (error.message?.trim() === 'SERIE_SEM_SESSOES') {

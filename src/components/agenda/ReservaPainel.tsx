@@ -3,7 +3,7 @@
 import { useState, useTransition } from 'react'
 import { format } from 'date-fns'
 import { ptBR } from 'date-fns/locale'
-import { CalendarIcon, DoorOpenIcon, StickyNoteIcon, UserIcon } from 'lucide-react'
+import { CalendarIcon, DoorOpenIcon, StickyNoteIcon, UserIcon, HeartHandshakeIcon } from 'lucide-react'
 import { toast } from 'sonner'
 import {
   AlertDialog,
@@ -120,6 +120,15 @@ export function ReservaPainel(props: {
                 <UserIcon className="size-4 text-muted-foreground" />
                 {cliente?.nome ?? 'Sem cliente'}
               </div>
+              {r.paciente && (
+                <div className="flex items-center gap-2">
+                  <HeartHandshakeIcon className="size-4 text-muted-foreground" />
+                  <span>
+                    <span className="text-muted-foreground">Paciente: </span>
+                    {r.paciente}
+                  </span>
+                </div>
+              )}
               {r.observacoes && (
                 <div className="flex items-start gap-2">
                   <StickyNoteIcon className="mt-0.5 size-4 text-muted-foreground" />

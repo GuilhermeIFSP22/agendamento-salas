@@ -10,6 +10,7 @@ export const serieInputSchema = z
     cliente_id: z.uuid().nullable(),
     titulo: z.string().trim().min(1, 'Informe um título.').max(120, 'Título muito longo (máx. 120).'),
     observacoes: z.string().max(1000, 'Observações muito longas (máx. 1000).').optional().nullable(),
+    paciente: z.string().trim().max(120, 'Nome do paciente muito longo (máx. 120).').optional().nullable(),
     frequencia: z.enum(['diaria', 'semanal', 'quinzenal', 'mensal', 'anual', 'personalizada'], { message: 'Frequência inválida.' }),
     intervalo: z.number().int().min(1, 'Intervalo inválido.').max(52, 'Intervalo inválido.').optional(),
     unidade: z.enum(['dia', 'semana', 'mes']).nullable().optional(),

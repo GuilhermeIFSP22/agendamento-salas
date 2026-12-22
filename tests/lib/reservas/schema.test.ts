@@ -37,3 +37,10 @@ describe('reservaInputSchema', () => {
     expect(r.titulo).toBe('Reunião')
   })
 })
+
+describe('paciente', () => {
+  test('aceita nome do paciente com até 120 caracteres, sem espaços sobrando', () => {
+    expect(reservaInputSchema.parse({ ...base, paciente: '  Maria Souza ' }).paciente).toBe('Maria Souza')
+    expect(reservaInputSchema.safeParse({ ...base, paciente: 'x'.repeat(121) }).success).toBe(false)
+  })
+})

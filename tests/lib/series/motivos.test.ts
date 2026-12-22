@@ -126,7 +126,11 @@ describe('ajustes da revisão', () => {
       p_desloc_fim: '60 minutes',
       p_limpar_observacoes: false,
       p_limpar_cliente: false,
+      p_paciente: null,
+      p_limpar_paciente: false,
     })
+    expect(paramsAlteracao('r1', { paciente: 'Ana', deslocInicioMin: 0, deslocFimMin: 0 })).toMatchObject({ p_paciente: 'Ana', p_limpar_paciente: false })
+    expect(paramsAlteracao('r1', { paciente: null, deslocInicioMin: 0, deslocFimMin: 0 })).toMatchObject({ p_paciente: null, p_limpar_paciente: true })
     expect(paramsAlteracao('r1', { observacoes: null, cliente_id: null, deslocInicioMin: 0, deslocFimMin: 0 })).toMatchObject({
       p_limpar_observacoes: true,
       p_limpar_cliente: true,

@@ -75,7 +75,7 @@ const MESSAGES = {
 const RECARGA_OCUPADOS_MS = 30_000
 
 const RESERVA_CAMPOS =
-  'id, sala_id, cliente_id, titulo, observacoes, inicio, fim, status, criado_por, cancelado_em, cancelado_por, created_at, updated_at, serie_id, serie_ordem'
+  'id, sala_id, cliente_id, titulo, observacoes, inicio, fim, status, criado_por, cancelado_em, cancelado_por, created_at, updated_at, serie_id, serie_ordem, paciente'
 
 function upsert(lista: Reserva[], r: Reserva): Reserva[] {
   const sem = lista.filter((x) => x.id !== r.id)
@@ -314,6 +314,7 @@ export function Agenda(props: {
       cliente_id: r.cliente_id,
       observacoes: r.observacoes,
       serie_id: r.serie_id ?? null,
+      paciente: r.paciente ?? null,
     })
   }
 

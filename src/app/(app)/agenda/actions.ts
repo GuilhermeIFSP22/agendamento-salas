@@ -7,7 +7,7 @@ import { clienteRapidoSchema, reservaInputSchema, type ClienteRapidoInput, type 
 import { mapDbError, SEM_PERMISSAO } from '@/lib/reservas/errors'
 import type { ActionResult, Cliente, Reserva } from '@/lib/types/domain'
 
-const CAMPOS = 'id, sala_id, cliente_id, titulo, observacoes, inicio, fim, status, criado_por, cancelado_em, cancelado_por, created_at, updated_at'
+const CAMPOS = 'id, sala_id, cliente_id, titulo, observacoes, inicio, fim, status, criado_por, cancelado_em, cancelado_por, created_at, updated_at, serie_id, serie_ordem, paciente'
 const NAO_LOGADO: ActionResult<never> = { ok: false, error: 'Sua sessão expirou. Entre novamente.' }
 
 function primeiroErro(issues: { message: string }[]): string {
