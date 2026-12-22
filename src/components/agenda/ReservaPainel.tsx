@@ -1,6 +1,6 @@
 'use client'
 
-import { useTransition } from 'react'
+import { useState, useTransition } from 'react'
 import { format } from 'date-fns'
 import { ptBR } from 'date-fns/locale'
 import { CalendarIcon, DoorOpenIcon, StickyNoteIcon, UserIcon } from 'lucide-react'
@@ -49,6 +49,7 @@ export function ReservaPainel(props: {
 }) {
   const r = props.reserva
   const [pending, startTransition] = useTransition()
+  const [pedindoCancelamento, setPedindoCancelamento] = useState(false)
   const sala = props.salas.find((s) => s.id === r?.sala_id)
   const cliente = props.clientes.find((c) => c.id === r?.cliente_id)
   const agora = new Date()
@@ -86,7 +87,8 @@ export function ReservaPainel(props: {
   }
 
   return (
-    <Dialog open={!!r} onOpenChange={(o) => !o && props.onClose()}>
+    <>
+    <Dialog open={!!r && !pedindoCancelamento} onOpenChange={(o) => !o && props.onClose()}>
       <DialogContent className="sm:max-w-lg">
         {r && (
           <>
@@ -105,7 +107,7 @@ export function ReservaPainel(props: {
             <dl className="grid gap-3 text-sm">
               <div className="flex items-center gap-2">
                 <CalendarIcon className="size-4 text-muted-foreground" />
-                <span className="capitalize">
+                <span className="first-letter:uppercase">
                   {format(toSaoPauloDate(r.inicio), "EEEE, dd 'de' MMMM", { locale: ptBR })} ·{' '}
                   {format(toSaoPauloDate(r.inicio), 'HH:mm')}–{format(toSaoPauloDate(r.fim), 'HH:mm')}
                 </span>
@@ -203,18 +205,10 @@ export function ReservaPainel(props: {
                   </p>
                 )}
                 {acoes.solicitar && (
-                  <ConfirmarComMotivo
-                    gatilho="Solicitar cancelamento"
-                    variante="destructive"
-                    titulo="Solicitar o cancelamento?"
-                    descricao="Faltam menos de 24h para esta reserva: o cancelamento precisa da aprovação da secretária ou do administrador. Até lá, a reserva continua valendo. Você acompanha o pedido na aba Cancelamentos."
-                    rotuloMotivo="Motivo (opcional)"
-                    confirmar="Enviar pedido"
-                    disabled={pending}
-                    onConfirmar={(motivo) =>
-                      executar(() => solicitarCancelamento(r.id, motivo || null), 'Pedido de cancelamento enviado', false)
-                    }
-                  />
+                  // Abre só a janela do motivo: o painel some e volta se a pessoa clicar em "Voltar".
+                  <Button variant="destructive" disabled={pending} onClick={() => setPedindoCancelamento(true)}>
+                    Solicitar cancelamento
+                  </Button>
                 )}
                 {acoes.cancelarDireto && (
                   <AlertDialog>
@@ -259,5 +253,22 @@ export function ReservaPainel(props: {
         )}
       </DialogContent>
     </Dialog>
+    <ConfirmarComMotivo
+      aberto={!!r && pedindoCancelamento}
+      onAbertoChange={(aberto) => !aberto && setPedindoCancelamento(false)}
+      titulo="Solicitar o cancelamento?"
+      descricao="Faltam menos de 24h para esta reserva: o cancelamento precisa da aprovação da secretária ou do administrador. Até lá, a reserva continua valendo. Você acompanha o pedido na aba Cancelamentos."
+      rotuloMotivo="Motivo (opcional)"
+      confirmar="Enviar pedido"
+      disabled={pending}
+      onConfirmar={(motivo) => {
+        if (!r) return
+        // Confirmou: tudo some (o pedido aparece na agenda e na aba Cancelamentos).
+        setPedindoCancelamento(false)
+        props.onClose()
+        executar(() => solicitarCancelamento(r.id, motivo || null), 'Pedido de cancelamento enviado', false)
+      }}
+    />
+    </>
   )
 }

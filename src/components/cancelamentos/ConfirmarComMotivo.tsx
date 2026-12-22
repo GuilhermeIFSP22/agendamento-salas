@@ -18,7 +18,10 @@ import { Textarea } from '@/components/ui/textarea'
 
 /** Confirmação com campo de motivo (até 500 caracteres); com `obrigatorio`, só confirma com o motivo preenchido. */
 export function ConfirmarComMotivo(props: {
-  gatilho: React.ReactNode
+  /** Botão que abre a janela. Sem gatilho, a janela é controlada por `aberto`/`onAbertoChange`. */
+  gatilho?: React.ReactNode
+  aberto?: boolean
+  onAbertoChange?: (aberto: boolean) => void
   variante?: 'default' | 'destructive' | 'outline'
   tamanho?: 'default' | 'sm'
   titulo: string
@@ -32,10 +35,18 @@ export function ConfirmarComMotivo(props: {
   const [motivo, setMotivo] = useState('')
   const faltaMotivo = !!props.obrigatorio && !motivo.trim()
   return (
-    <AlertDialog onOpenChange={(o) => o && setMotivo('')}>
-      <AlertDialogTrigger render={<Button variant={props.variante ?? 'default'} size={props.tamanho ?? 'default'} disabled={props.disabled} />}>
-        {props.gatilho}
-      </AlertDialogTrigger>
+    <AlertDialog
+      {...(props.aberto !== undefined ? { open: props.aberto } : {})}
+      onOpenChange={(o) => {
+        setMotivo('')
+        props.onAbertoChange?.(o)
+      }}
+    >
+      {props.gatilho && (
+        <AlertDialogTrigger render={<Button variant={props.variante ?? 'default'} size={props.tamanho ?? 'default'} disabled={props.disabled} />}>
+          {props.gatilho}
+        </AlertDialogTrigger>
+      )}
       <AlertDialogContent>
         <AlertDialogHeader>
           <AlertDialogTitle>{props.titulo}</AlertDialogTitle>
