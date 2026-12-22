@@ -65,6 +65,7 @@ export async function criarSerie(input: SerieInput): Promise<CriarSerieResult> {
     p_unidade: s.frequencia === 'personalizada' ? (s.unidade ?? null) : null,
     p_dias_semana: s.frequencia === 'personalizada' && s.unidade === 'semana' ? (s.dias_semana ?? null) : null,
     p_paciente: s.paciente || null,
+    p_ajustes: s.ajustes?.length ? s.ajustes : null,
   })
   if (error) {
     if (error.message?.trim() === 'SERIE_SEM_SESSOES') {

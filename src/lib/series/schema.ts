@@ -4,6 +4,22 @@ import { limiteFim } from './datas'
 const DATA = /^\d{4}-\d{2}-\d{2}$/
 const HORA = /^([01]\d|2[0-3]):[0-5]\d$/
 
+/** Data da série que vai para outra sala e/ou outro horário (horário ocupado na sala escolhida). */
+export const ajusteSerieSchema = z
+  .object({
+    data: z.string().regex(DATA, 'Data do ajuste inválida.'),
+    sala_id: z.uuid({ message: 'Sala inválida.' }).optional(),
+    hora_inicio: z.string().regex(HORA, 'Hora de início inválida.').optional(),
+    hora_fim: z.string().regex(HORA, 'Hora de término inválida.').optional(),
+  })
+  .refine((a) => !a.hora_inicio === !a.hora_fim, { message: 'Informe início e fim do novo horário.', path: ['hora_fim'] })
+  .refine((a) => !a.hora_inicio || !a.hora_fim || a.hora_fim > a.hora_inicio, {
+    message: 'O fim deve ser depois do início.',
+    path: ['hora_fim'],
+  })
+
+export type AjusteSerie = z.infer<typeof ajusteSerieSchema>
+
 export const serieInputSchema = z
   .object({
     sala_id: z.uuid({ message: 'Sala inválida.' }),
@@ -19,6 +35,7 @@ export const serieInputSchema = z
     data_fim: z.string().regex(DATA, 'Data de término inválida.'),
     hora_inicio: z.string().regex(HORA, 'Hora de início inválida.'),
     hora_fim: z.string().regex(HORA, 'Hora de término inválida.'),
+    ajustes: z.array(ajusteSerieSchema).max(1000).optional(),
   })
   .refine((s) => s.hora_fim > s.hora_inicio, { message: 'O fim deve ser depois do início.', path: ['hora_fim'] })
   .refine((s) => s.data_fim >= s.data_inicio, {

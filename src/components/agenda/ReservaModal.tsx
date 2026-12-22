@@ -17,6 +17,10 @@ import type { ResumoSerie } from './ResumoSerieDialog'
 import { alterarSerieAPartir, criarSerie } from '@/app/(app)/agenda/series-actions'
 import { resumoTexto, type FalhaSerie } from '@/lib/series/motivos'
 import { FalhasSerieLista } from './FalhasSerieLista'
+import { ConflitosSerie } from './ConflitosSerie'
+import { conflitosDaSerie, type ConflitoSerie, type OcupadoSala } from '@/lib/series/conflitos'
+import { gerarDatas } from '@/lib/series/datas'
+import type { AjusteSerie } from '@/lib/series/schema'
 import { atualizarReserva, criarReserva } from '@/app/(app)/agenda/actions'
 import { createBrowserClient } from '@/lib/supabase/client'
 import { TZ, agoraSP, horariosVigentes, isDiaAberto, type OcupadoRow } from '@/lib/reservas/calendar'
@@ -66,6 +70,36 @@ export function ReservaModal(props: Props) {
 /** Converte data + hora (hora de São Paulo, independente do fuso do navegador) para ISO UTC. */
 const isoSP = (data: string, hora: string) => fromZonedTime(`${data}T${hora}:00`, TZ).toISOString()
 
+/** Reservas confirmadas de todas as salas no período (em páginas, para não esbarrar no limite de linhas). */
+async function ocupadosNoPeriodo(de: string, ate: string, role: Role): Promise<OcupadoSala[]> {
+  const supabase = createBrowserClient()
+  const PAGINA = 1000
+  const todas: OcupadoSala[] = []
+  for (let i = 0; ; i += PAGINA) {
+    const { data, error } = await supabase
+      .from('reservas')
+      .select('sala_id, inicio, fim')
+      .eq('status', 'confirmada')
+      .lt('inicio', ate)
+      .gt('fim', de)
+      .order('inicio')
+      .range(i, i + PAGINA - 1)
+    if (error) throw error
+    todas.push(...((data ?? []) as OcupadoSala[]))
+    if (!data || data.length < PAGINA) break
+  }
+  // O profissional só lê as próprias reservas; as dos outros vêm sem detalhes de agenda_ocupado.
+  if (role === 'profissional') {
+    for (let i = 0; ; i += PAGINA) {
+      const { data, error } = await supabase.rpc('agenda_ocupado', { p_de: de, p_ate: ate }).range(i, i + PAGINA - 1)
+      if (error) throw error
+      todas.push(...((data ?? []) as OcupadoSala[]))
+      if (!data || data.length < PAGINA) break
+    }
+  }
+  return todas
+}
+
 function Formulario(props: Props & { draft: ReservaDraft }) {
   const { draft } = props
   const [salaId, setSalaId] = useState(draft.sala_id)
@@ -90,6 +124,15 @@ function Formulario(props: Props & { draft: ReservaDraft }) {
     fim: string
   }
   const [escopoPendente, setEscopoPendente] = useState<EntradaReserva | null>(null)
+  // Série com datas ocupadas na sala escolhida: o formulário dá lugar à tela de conflitos.
+  const [conflitos, setConflitos] = useState<{
+    lista: ConflitoSerie[]
+    input: EntradaReserva
+    fimSerie: string
+    total: number
+    horaInicio: string
+    horaFim: string
+  } | null>(null)
   const [ocupacao, setOcupacao] = useState<{ chave: string; ocupados: Ocupado[] } | null>(null)
 
   // Reservas já existentes na sala/dia escolhidos.
@@ -153,35 +196,68 @@ function Formulario(props: Props & { draft: ReservaDraft }) {
     props.onClose()
   }
 
-  function salvarSerie(input: EntradaReserva, fimSerie: string) {
+  /** Antes de criar: se o horário estiver ocupado em alguma data, mostra a tela de conflitos. */
+  function verificarSerie(input: EntradaReserva, fimSerie: string) {
     startTransition(async () => {
-      const res = await criarSerie({
-        sala_id: input.sala_id,
-        cliente_id: input.cliente_id,
-        titulo: input.titulo,
-        observacoes: input.observacoes,
-        paciente: input.paciente,
-        frequencia: repetir.frequencia!,
-        intervalo: regraDoValor(repetir)?.intervalo,
-        unidade: regraDoValor(repetir)?.unidade ?? null,
-        dias_semana: regraDoValor(repetir)?.dias_semana ?? null,
-        data_inicio: data,
-        data_fim: fimSerie,
-        hora_inicio: inicioEf,
-        hora_fim: fimEf,
-      })
-      if (!res.ok) {
-        // Fica no formulário (sem perder o que foi digitado) e mostra as datas indisponíveis.
-        setErro(res.error)
-        setSemSessoes(res.puladas?.length ? res.puladas : null)
-        return
+      const regra = regraDoValor(repetir)!
+      const previstas = gerarDatas(regra, data, fimSerie, abertoPorHorario(props.horarios))
+        .filter((d) => d.existe)
+        .map((d) => d.data)
+      // Fechamentos e datas passadas ficam de fora de qualquer jeito: não adianta trocar sala/horário.
+      const datas = previstas.filter((d) => !props.fechamentos.includes(d) && (props.role === 'admin' || d >= hoje))
+      let lista: ConflitoSerie[] = []
+      if (datas.length) {
+        try {
+          const ocupados = await ocupadosNoPeriodo(isoSP(datas[0], '00:00'), isoSP(datas[datas.length - 1], '23:59'), props.role)
+          lista = conflitosDaSerie({
+            datas,
+            salaId: input.sala_id,
+            horaInicio: inicioEf,
+            horaFim: fimEf,
+            salas: props.salas.filter((s) => s.ativa).map((s) => s.id),
+            ocupados,
+          })
+        } catch {
+          // Sem a verificação prévia, o banco ainda pula as datas ocupadas e o resumo mostra quais foram.
+          lista = []
+        }
       }
-      const { criadas, puladas } = res.data
-      const titulo = resumoTexto(criadas.length, criadas.length + puladas.length)
-      if (puladas.length === 0) toast.success(titulo)
-      props.onSerie?.(puladas.length ? { titulo, falhas: puladas } : null)
-      props.onClose()
+      if (lista.length) {
+        return setConflitos({ lista, input, fimSerie, total: previstas.length, horaInicio: inicioEf, horaFim: fimEf })
+      }
+      await gravarSerie(input, fimSerie, inicioEf, fimEf)
     })
+  }
+
+  async function gravarSerie(input: EntradaReserva, fimSerie: string, horaInicio: string, horaFim: string, ajustes?: AjusteSerie[]) {
+    const res = await criarSerie({
+      sala_id: input.sala_id,
+      cliente_id: input.cliente_id,
+      titulo: input.titulo,
+      observacoes: input.observacoes,
+      paciente: input.paciente,
+      frequencia: repetir.frequencia!,
+      intervalo: regraDoValor(repetir)?.intervalo,
+      unidade: regraDoValor(repetir)?.unidade ?? null,
+      dias_semana: regraDoValor(repetir)?.dias_semana ?? null,
+      data_inicio: data,
+      data_fim: fimSerie,
+      hora_inicio: horaInicio,
+      hora_fim: horaFim,
+      ajustes,
+    })
+    if (!res.ok) {
+      // Volta ao formulário (sem perder o que foi digitado) e mostra as datas indisponíveis.
+      setConflitos(null)
+      setErro(res.error)
+      setSemSessoes(res.puladas?.length ? res.puladas : null)
+      return
+    }
+    const { criadas, puladas } = res.data
+    const titulo = resumoTexto(criadas.length, criadas.length + puladas.length)
+    if (puladas.length === 0) toast.success(titulo)
+    props.onSerie?.(puladas.length ? { titulo, falhas: puladas } : null)
+    props.onClose()
   }
 
   function aplicarEscopo(escopo: EscopoSerie) {
@@ -230,7 +306,7 @@ function Formulario(props: Props & { draft: ReservaDraft }) {
       if (!regraValida(repetir)) return setErro('Escolha ao menos um dia da semana.')
       const fimSerie = fimDaSerie(repetir, data, abertoPorHorario(props.horarios))
       if (!fimSerie) return setErro('Escolha quando a série termina.')
-      return salvarSerie(input, fimSerie)
+      return verificarSerie(input, fimSerie)
     }
     if (draft.id && draft.serie_id) return setEscopoPendente(input)
     startTransition(async () => {
@@ -238,6 +314,30 @@ function Formulario(props: Props & { draft: ReservaDraft }) {
       if (!res.ok) return setErro(res.error)
       concluir(res.data)
     })
+  }
+
+  // O formulário some e dá lugar à tela de conflitos; "Voltar" traz o formulário de volta como estava.
+  if (conflitos) {
+    return (
+      <ConflitosSerie
+        conflitos={conflitos.lista}
+        salaId={conflitos.input.sala_id}
+        horaInicio={conflitos.horaInicio}
+        horaFim={conflitos.horaFim}
+        totalSessoes={conflitos.total}
+        salas={props.salas}
+        horarios={props.horarios}
+        granularidade={props.granularidade}
+        hoje={hoje}
+        minimoHoje={props.role === 'admin' ? undefined : paraMinutos(format(agoraSP(), 'HH:mm'))}
+        pending={pending}
+        erro={erro}
+        onVoltar={() => setConflitos(null)}
+        onConfirmar={(ajustes) =>
+          startTransition(() => gravarSerie(conflitos.input, conflitos.fimSerie, conflitos.horaInicio, conflitos.horaFim, ajustes))
+        }
+      />
+    )
   }
 
   return (

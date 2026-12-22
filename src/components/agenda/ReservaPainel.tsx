@@ -50,6 +50,7 @@ export function ReservaPainel(props: {
   const r = props.reserva
   const [pending, startTransition] = useTransition()
   const [pedindoCancelamento, setPedindoCancelamento] = useState(false)
+  const [cancelandoSerie, setCancelandoSerie] = useState(false)
   const sala = props.salas.find((s) => s.id === r?.sala_id)
   const cliente = props.clientes.find((c) => c.id === r?.cliente_id)
   const agora = new Date()
@@ -70,7 +71,6 @@ export function ReservaPainel(props: {
       const titulo = partes.join(' · ')
       if (falhas.length === 0) toast.success(titulo)
       props.onSerie?.(falhas.length ? { titulo, falhas } : null)
-      props.onClose()
     })
   }
 
@@ -88,7 +88,7 @@ export function ReservaPainel(props: {
 
   return (
     <>
-    <Dialog open={!!r && !pedindoCancelamento} onOpenChange={(o) => !o && props.onClose()}>
+    <Dialog open={!!r && !pedindoCancelamento && !cancelandoSerie} onOpenChange={(o) => !o && props.onClose()}>
       <DialogContent className="sm:max-w-lg">
         {r && (
           <>
@@ -241,20 +241,10 @@ export function ReservaPainel(props: {
                   </AlertDialog>
                 )}
                 {r.serie_id && (acoes.cancelarDireto || acoes.solicitar) && (
-                  <ConfirmarComMotivo
-                    gatilho="Cancelar esta e as próximas"
-                    variante="outline"
-                    titulo="Cancelar esta e as próximas sessões?"
-                    descricao={
-                      profissional
-                        ? 'As sessões a partir desta serão canceladas. As que faltam menos de 24h viram pedido de cancelamento para aprovação.'
-                        : 'As sessões a partir desta serão canceladas. Elas continuam no histórico e nas análises.'
-                    }
-                    rotuloMotivo="Motivo (opcional)"
-                    confirmar="Cancelar sessões"
-                    disabled={pending}
-                    onConfirmar={cancelarSerie}
-                  />
+                  // Como no pedido com menos de 24h: o painel some e volta se a pessoa clicar em "Voltar".
+                  <Button variant="outline" disabled={pending} onClick={() => setCancelandoSerie(true)}>
+                    Cancelar esta e as próximas
+                  </Button>
                 )}
                 {acoes.editar && <Button onClick={() => props.onEditar(r)}>Editar</Button>}
               </DialogFooter>
@@ -276,6 +266,25 @@ export function ReservaPainel(props: {
         setPedindoCancelamento(false)
         props.onClose()
         executar(() => solicitarCancelamento(r.id, motivo || null), 'Pedido de cancelamento enviado', false)
+      }}
+    />
+    <ConfirmarComMotivo
+      aberto={!!r && cancelandoSerie}
+      onAbertoChange={(aberto) => !aberto && setCancelandoSerie(false)}
+      titulo="Cancelar esta e as próximas sessões?"
+      descricao={
+        profissional
+          ? 'As sessões a partir desta serão canceladas. As que faltam menos de 24h viram pedido de cancelamento para aprovação.'
+          : 'As sessões a partir desta serão canceladas. Elas continuam no histórico e nas análises.'
+      }
+      rotuloMotivo="Motivo (opcional)"
+      confirmar="Cancelar sessões"
+      disabled={pending}
+      onConfirmar={(motivo) => {
+        // Confirmou: tudo some; o resultado aparece no aviso (ou no resumo, se alguma sessão ficou de fora).
+        setCancelandoSerie(false)
+        props.onClose()
+        cancelarSerie(motivo)
       }}
     />
     </>
