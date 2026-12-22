@@ -6,7 +6,14 @@ import { Badge } from '@/components/ui/badge'
 import { createBrowserClient } from '@/lib/supabase/client'
 import type { Frequencia } from '@/lib/types/domain'
 
-const ROTULO: Record<Frequencia, string> = { semanal: 'Série semanal', quinzenal: 'Série quinzenal', mensal: 'Série mensal' }
+const ROTULO: Record<Frequencia, string> = {
+  diaria: 'Série diária',
+  semanal: 'Série semanal',
+  quinzenal: 'Série quinzenal',
+  mensal: 'Série mensal',
+  anual: 'Série anual',
+  personalizada: 'Série personalizada',
+}
 
 /** Selo "Série semanal · sessão 3" de uma reserva que faz parte de uma série. */
 export function SerieSelo({ serieId, ordem }: { serieId: string; ordem: number | null | undefined }) {

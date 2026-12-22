@@ -39,7 +39,7 @@ As regras críticas ficam no banco (Postgres/Supabase) e valem mesmo que alguém
      npx supabase link --project-ref SEU_PROJECT_REF   # o ref aparece na URL do painel
      npm run db:push
      ```
-   - **Pelo painel:** abra o **SQL Editor** e execute, **na ordem**, o conteúdo de cada arquivo de `supabase/migrations/` (do `…000001` ao `…000018`).
+   - **Pelo painel:** abra o **SQL Editor** e execute, **na ordem**, o conteúdo de cada arquivo de `supabase/migrations/` (do `…000001` ao `…000020`).
 3. Em **Authentication → Sign In / Providers**:
    - mantenha **Email** habilitado;
    - **desative "Allow new users to sign up"**. Neste sistema, os usuários entram só por convite.
@@ -213,13 +213,16 @@ No ranking de clientes, o valor de cada cliente soma as locações por hora dele
 Para quem atende toda semana ou a cada 15 dias no mesmo horário, como um psicólogo, dá para reservar a série inteira de uma vez.
 
 - **Como criar:** ao fazer uma reserva, marque **Repetir** e escolha a frequência:
-  - **semanal:** a cada 7 dias;
-  - **quinzenal:** a cada 14 dias;
-  - **mensal:** no mesmo dia do mês. Se o mês não tem esse dia (um dia 31, por exemplo), a data é pulada.
+  - **Todos os dias:** só nos dias em que a unidade funciona (pelo horário de funcionamento); dias fechados nem entram na série;
+  - **Toda semana:** a cada 7 dias;
+  - **A cada 2 semanas:** a cada 14 dias;
+  - **Todo mês:** no mesmo dia do mês. Se o mês não tem esse dia (um dia 31, por exemplo), a data é pulada;
+  - **Todos os anos:** no mesmo dia e mês (29/02 só nos anos bissextos);
+  - **Personalizado:** "a cada **N** dias, semanas ou meses". Em semanas, escolha os dias (ex.: segundas e quartas).
 
-  Depois escolha quando a série termina: **numa data** ou **após N sessões** (o padrão é 12 na semanal e 6 na quinzenal e na mensal). A tela mostra a prévia das datas antes de salvar.
+  Depois escolha quando a série termina: **numa data** ou **após N sessões** (padrão: 30 na diária, 12 na semanal, 2 na anual e 6 nas demais). A tela mostra a prévia das datas antes de salvar.
 - **Quem pode:** as mesmas regras de uma reserva comum. O administrador cria em qualquer sala, a secretária nas salas de Sublocatário e o **profissional cria a própria série** nas salas liberadas para ele.
-- **Limite de 6 meses:** a última sessão pode ficar no máximo 6 meses depois da primeira. Para continuar depois disso, crie uma nova série.
+- **Limite de 12 meses:** a última sessão pode ficar no máximo 12 meses depois da primeira. Para continuar depois disso, crie uma nova série.
 - **Datas puladas:** as datas livres são reservadas e as que têm problema ficam de fora. Ao salvar, aparece um resumo com as datas puladas e o motivo de cada uma:
   - horário ocupado;
   - unidade fechada (feriado ou fechamento);
@@ -235,7 +238,7 @@ Para quem atende toda semana ou a cada 15 dias no mesmo horário, como um psicó
   - **esta e as próximas:** aplica a mudança (por exemplo, outro horário ou outra sala) ou o cancelamento a ela e a todas as sessões seguintes da série. As sessões anteriores não mudam.
 
   Também aqui as datas com problema ficam de fora e aparecem no resumo. No cancelamento pelo profissional, as sessões com menos de 24h viram **pedido de cancelamento** e as outras são canceladas direto. Sessões com pedido de cancelamento pendente não são remarcadas.
-- **Migrations:** em um banco que já está em uso, aplique `20261221000016_series.sql`, `20261221000017_criar_serie.sql` e `20261221000018_series_a_partir.sql`, nessa ordem (ou rode `npm run db:push`).
+- **Migrations:** em um banco que já está em uso, aplique `20261221000016_series.sql`, `20261221000017_criar_serie.sql` , `20261221000018_series_a_partir.sql`, `20261222000019_alterar_serie_ajustes.sql` e `20261222000020_repetir_opcoes.sql`, nessa ordem (ou rode `npm run db:push`).
 
 ## Estrutura
 

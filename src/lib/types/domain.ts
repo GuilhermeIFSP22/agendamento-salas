@@ -52,7 +52,9 @@ export type Reserva = {
   serie_ordem?: number | null
 }
 
-export type Frequencia = 'semanal' | 'quinzenal' | 'mensal'
+export type Frequencia = 'diaria' | 'semanal' | 'quinzenal' | 'mensal' | 'anual' | 'personalizada'
+
+export type Unidade = 'dia' | 'semana' | 'mes'
 
 export type Serie = {
   id: string

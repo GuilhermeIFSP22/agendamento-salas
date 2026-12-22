@@ -23,12 +23,23 @@ describe('serieInputSchema', () => {
     expect(serieInputSchema.safeParse(base).success).toBe(true)
   })
 
-  test('série de 7 meses é recusada', () => {
-    expect(mensagens({ ...base, data_fim: '2030-10-05' })).toContain('A série pode durar no máximo 6 meses.')
+  test('série de 13 meses é recusada', () => {
+    expect(mensagens({ ...base, data_fim: '2031-04-05' })).toContain('A série pode durar no máximo 12 meses.')
   })
 
-  test('exatamente 6 meses passa', () => {
-    expect(serieInputSchema.safeParse({ ...base, data_fim: '2030-09-05' }).success).toBe(true)
+  test('exatamente 12 meses passa', () => {
+    expect(serieInputSchema.safeParse({ ...base, data_fim: '2031-03-05' }).success).toBe(true)
+  })
+
+  test('personalizada exige unidade e, em semanas, ao menos um dia', () => {
+    expect(mensagens({ ...base, frequencia: 'personalizada', intervalo: 1 })).toContain('Regra de repetição inválida.')
+    expect(mensagens({ ...base, frequencia: 'personalizada', intervalo: 1, unidade: 'semana', dias_semana: [] })).toContain('Escolha ao menos um dia da semana.')
+    expect(serieInputSchema.safeParse({ ...base, frequencia: 'personalizada', intervalo: 2, unidade: 'semana', dias_semana: [1, 3] }).success).toBe(true)
+  })
+
+  test('novas frequências são aceitas', () => {
+    expect(serieInputSchema.safeParse({ ...base, frequencia: 'diaria' }).success).toBe(true)
+    expect(serieInputSchema.safeParse({ ...base, frequencia: 'anual' }).success).toBe(true)
   })
 
   test('hora_fim igual ou antes de hora_inicio é recusada', () => {
@@ -41,7 +52,7 @@ describe('serieInputSchema', () => {
   })
 
   test('frequência desconhecida e hora malformada são recusadas', () => {
-    expect(serieInputSchema.safeParse({ ...base, frequencia: 'diaria' }).success).toBe(false)
+    expect(serieInputSchema.safeParse({ ...base, frequencia: 'horaria' }).success).toBe(false)
     expect(serieInputSchema.safeParse({ ...base, hora_inicio: '10h' }).success).toBe(false)
   })
 })

@@ -26,6 +26,7 @@ describe('mapDbError', () => {
     [{ code: 'P0001', message: 'RESERVA_ENCERRADA' }, 'A reserva já começou ou foi cancelada.'],
     [{ code: 'P0001', message: 'SERIE_SEM_SESSOES' }, 'Nenhuma sessão pôde ser criada: todas as datas estão indisponíveis.'],
     [{ code: 'P0001', message: 'NAO_E_SERIE' }, 'Esta reserva não faz parte de uma série.'],
+    [{ code: 'P0001', message: 'SERIE_REGRA_INVALIDA' }, 'Regra de repetição inválida.'],
     [{ code: 'XX000', message: 'boom' }, 'Não foi possível salvar. Tente novamente.'],
   ])('%o → %s', (err, msg) => {
     expect(mapDbError(err)).toBe(msg)

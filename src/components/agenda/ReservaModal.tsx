@@ -12,7 +12,7 @@ import { NativeSelect } from '@/components/ui/native-select'
 import { Textarea } from '@/components/ui/textarea'
 import { ClienteCombobox } from './ClienteCombobox'
 import { EscopoSerieDialog, type EscopoSerie } from './EscopoSerieDialog'
-import { RepetirCampos, REPETIR_VAZIO, fimDaSerie, type RepetirValor } from './RepetirCampos'
+import { RepetirCampos, REPETIR_VAZIO, abertoPorHorario, fimDaSerie, regraDoValor, regraValida, type RepetirValor } from './RepetirCampos'
 import type { ResumoSerie } from './ResumoSerieDialog'
 import { alterarSerieAPartir, criarSerie } from '@/app/(app)/agenda/series-actions'
 import { resumoTexto, type FalhaSerie } from '@/lib/series/motivos'
@@ -151,6 +151,9 @@ function Formulario(props: Props & { draft: ReservaDraft }) {
         titulo: input.titulo,
         observacoes: input.observacoes,
         frequencia: repetir.frequencia!,
+        intervalo: regraDoValor(repetir)?.intervalo,
+        unidade: regraDoValor(repetir)?.unidade ?? null,
+        dias_semana: regraDoValor(repetir)?.dias_semana ?? null,
         data_inicio: data,
         data_fim: fimSerie,
         hora_inicio: inicioEf,
@@ -211,7 +214,8 @@ function Formulario(props: Props & { draft: ReservaDraft }) {
       fim: isoSP(data, fimEf),
     }
     if (!draft.id && repetir.frequencia) {
-      const fimSerie = fimDaSerie(repetir, data)
+      if (!regraValida(repetir)) return setErro('Escolha ao menos um dia da semana.')
+      const fimSerie = fimDaSerie(repetir, data, abertoPorHorario(props.horarios))
       if (!fimSerie) return setErro('Escolha quando a série termina.')
       return salvarSerie(input, fimSerie)
     }
@@ -301,7 +305,14 @@ function Formulario(props: Props & { draft: ReservaDraft }) {
       </div>
 
       {!draft.id && (
-        <RepetirCampos dataInicio={data} horaInicio={inicioEf} horaFim={fimEf} valor={repetir} onChange={setRepetir} />
+        <RepetirCampos
+          dataInicio={data}
+          horaInicio={inicioEf}
+          horaFim={fimEf}
+          valor={repetir}
+          onChange={setRepetir}
+          horarios={props.horarios}
+        />
       )}
 
       {erro && <p className="rounded-md bg-destructive/10 px-3 py-2 text-sm text-destructive">{erro}</p>}

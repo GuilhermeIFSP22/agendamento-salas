@@ -24,6 +24,7 @@ const POR_MENSAGEM: Record<string, string> = {
   RESERVA_ENCERRADA: 'A reserva já começou ou foi cancelada.',
   SERIE_SEM_SESSOES: 'Nenhuma sessão pôde ser criada: todas as datas estão indisponíveis.',
   NAO_E_SERIE: 'Esta reserva não faz parte de uma série.',
+  SERIE_REGRA_INVALIDA: 'Regra de repetição inválida.',
 }
 
 /** Traduz erros do Postgres/Supabase para mensagens em pt-BR para o usuário. */
