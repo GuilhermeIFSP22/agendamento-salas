@@ -26,7 +26,7 @@ export function OcupacaoPorSala({ dados }: { dados: OcupacaoSala[] }) {
         return (
           <li
             key={s.sala_id}
-            className="relative grid grid-cols-[7.5rem_1fr_3.5rem] items-center gap-3 text-sm"
+            className="relative grid grid-cols-[6rem_1fr_3rem] items-center gap-2 text-sm sm:grid-cols-[7.5rem_1fr_3.5rem] sm:gap-3"
             onMouseEnter={() => setHover(s.sala_id)}
             onMouseLeave={() => setHover(null)}
           >

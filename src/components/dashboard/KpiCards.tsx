@@ -13,10 +13,10 @@ export type Kpis = {
 
 export function Tile({ label, valor, detalhe }: { label: string; valor: string; detalhe?: string }) {
   return (
-    <Card size="sm">
+    <Card size="sm" className="min-w-0">
       <CardContent className="grid gap-1">
         <span className="text-xs font-medium text-muted-foreground">{label}</span>
-        <span className="text-2xl font-semibold tabular-nums tracking-tight">{valor}</span>
+        <span className="break-words text-xl font-semibold tabular-nums tracking-tight md:text-2xl">{valor}</span>
         {detalhe && <span className="text-xs text-muted-foreground">{detalhe}</span>}
       </CardContent>
     </Card>

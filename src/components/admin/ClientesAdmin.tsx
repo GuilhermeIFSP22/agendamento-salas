@@ -18,6 +18,7 @@ import { contarReservasFora, excluirCliente, salvarCliente, salvarSalasCliente, 
 import { alterarAtivo } from '@/app/(app)/admin/usuarios/actions'
 import { categoriaDoCliente, ROTULO_CATEGORIA } from '@/lib/acesso/categoria'
 import type { Cliente, Sala } from '@/lib/types/domain'
+import { cn } from '@/lib/utils'
 
 /** Cliente com os dados de acesso (profissionais têm login ligado). */
 export type ClienteLinha = Cliente & { profile_id: string | null; ativo: boolean | null; salas: string[] }
@@ -90,83 +91,116 @@ export function ClientesAdmin({ clientes, salas }: { clientes: ClienteLinha[]; s
     })
   }
 
+  const acesso = (c: ClienteLinha) =>
+    !c.profile_id ? (
+      <span className="text-muted-foreground">sem login</span>
+    ) : c.ativo ? (
+      <Badge>Ativo</Badge>
+    ) : (
+      <Badge variant="secondary">Desativado</Badge>
+    )
+
+  const acoes = (c: ClienteLinha, mobile = false) => {
+    const tam = mobile ? 'h-9' : undefined
+    return (
+      <>
+        {c.profile_id && (
+          <>
+            <Button variant="outline" size="sm" className={tam} disabled={pending} onClick={() => { setAviso(null); setEditSalas(c) }}>Salas</Button>
+            <Button variant="ghost" size="sm" className={tam} disabled={pending} onClick={() => alternarAcesso(c)}>
+              {c.ativo ? 'Desativar acesso' : 'Reativar acesso'}
+            </Button>
+          </>
+        )}
+        <Button variant="ghost" size="sm" className={tam} onClick={() => setEdit({ id: c.id, nome: c.nome, documento: c.documento, email: c.email, telefone: c.telefone })}>Editar</Button>
+        <AlertDialog>
+          <AlertDialogTrigger render={<Button variant="ghost" size="sm" className={cn('text-destructive', tam)} disabled={pending} />}>
+            Excluir
+          </AlertDialogTrigger>
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogTitle>Excluir {c.nome}?</AlertDialogTitle>
+              <AlertDialogDescription>
+                Só é possível excluir clientes sem reservas. Esta ação não pode ser desfeita.
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel>Voltar</AlertDialogCancel>
+              <AlertDialogAction onClick={() => excluir(c.id)}>Excluir</AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
+      </>
+    )
+  }
+
   return (
     <Card>
       <CardContent className="grid gap-3">
-        <div className="flex flex-wrap items-center gap-2">
-          <Input placeholder="Buscar cliente…" className="max-w-xs" value={busca} onChange={(e) => setBusca(e.target.value)} />
-          <Button className="ml-auto" onClick={() => setEdit({ nome: '', documento: null, email: null, telefone: null })}>
+        <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
+          <Input placeholder="Buscar cliente…" className="sm:max-w-xs" value={busca} onChange={(e) => setBusca(e.target.value)} />
+          <Button className="max-sm:h-9 sm:ml-auto" onClick={() => setEdit({ nome: '', documento: null, email: null, telefone: null })}>
             Novo cliente
           </Button>
         </div>
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>Nome</TableHead>
-              <TableHead className="hidden md:table-cell">CPF/CNPJ</TableHead>
-              <TableHead className="hidden md:table-cell">E-mail</TableHead>
-              <TableHead>Telefone</TableHead>
-              <TableHead>Categoria</TableHead>
-              <TableHead className="text-right">Salas</TableHead>
-              <TableHead>Acesso</TableHead>
-              <TableHead className="text-right">Ações</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {lista.map((c) => (
-              <TableRow key={c.id}>
-                <TableCell className="font-medium">{c.nome}</TableCell>
-                <TableCell className="hidden md:table-cell">{c.documento ?? '—'}</TableCell>
-                <TableCell className="hidden md:table-cell">{c.email ?? '—'}</TableCell>
-                <TableCell>{c.telefone ?? '—'}</TableCell>
-                <TableCell>{rotuloCategoria(c, salas)}</TableCell>
-                <TableCell className="text-right tabular-nums">{c.profile_id ? c.salas.length : '—'}</TableCell>
-                <TableCell>
-                  {!c.profile_id ? (
-                    <span className="text-muted-foreground">sem login</span>
-                  ) : c.ativo ? (
-                    <Badge>Ativo</Badge>
-                  ) : (
-                    <Badge variant="secondary">Desativado</Badge>
-                  )}
-                </TableCell>
-                <TableCell className="space-x-1 whitespace-nowrap text-right">
-                  {c.profile_id && (
-                    <>
-                      <Button variant="outline" size="sm" disabled={pending} onClick={() => { setAviso(null); setEditSalas(c) }}>Salas</Button>
-                      <Button variant="ghost" size="sm" disabled={pending} onClick={() => alternarAcesso(c)}>
-                        {c.ativo ? 'Desativar acesso' : 'Reativar acesso'}
-                      </Button>
-                    </>
-                  )}
-                  <Button variant="ghost" size="sm" onClick={() => setEdit({ id: c.id, nome: c.nome, documento: c.documento, email: c.email, telefone: c.telefone })}>Editar</Button>
-                  <AlertDialog>
-                    <AlertDialogTrigger render={<Button variant="ghost" size="sm" className="text-destructive" disabled={pending} />}>
-                      Excluir
-                    </AlertDialogTrigger>
-                    <AlertDialogContent>
-                      <AlertDialogHeader>
-                        <AlertDialogTitle>Excluir {c.nome}?</AlertDialogTitle>
-                        <AlertDialogDescription>
-                          Só é possível excluir clientes sem reservas. Esta ação não pode ser desfeita.
-                        </AlertDialogDescription>
-                      </AlertDialogHeader>
-                      <AlertDialogFooter>
-                        <AlertDialogCancel>Voltar</AlertDialogCancel>
-                        <AlertDialogAction onClick={() => excluir(c.id)}>Excluir</AlertDialogAction>
-                      </AlertDialogFooter>
-                    </AlertDialogContent>
-                  </AlertDialog>
-                </TableCell>
-              </TableRow>
-            ))}
-            {lista.length === 0 && (
+        {/* Celular: um cartão por cliente, com as ações sempre visíveis. */}
+        <ul className="grid gap-2 md:hidden">
+          {lista.map((c) => (
+            <li key={c.id} className="grid gap-2 rounded-lg border p-3 text-sm">
+              <div className="flex items-start justify-between gap-2">
+                <span className="min-w-0 break-words font-medium">{c.nome}</span>
+                <span className="shrink-0">{acesso(c)}</span>
+              </div>
+              <div className="grid gap-0.5 text-muted-foreground">
+                {c.email && <span className="break-all">{c.email}</span>}
+                {(c.telefone || c.documento) && (
+                  <span className="tabular-nums">{[c.telefone, c.documento].filter(Boolean).join(' · ')}</span>
+                )}
+                <span>
+                  {rotuloCategoria(c, salas)}
+                  {c.profile_id && ` · ${c.salas.length} ${c.salas.length === 1 ? 'sala' : 'salas'}`}
+                </span>
+              </div>
+              <div className="flex flex-wrap gap-1">{acoes(c, true)}</div>
+            </li>
+          ))}
+          {lista.length === 0 && <li className="py-6 text-center text-sm text-muted-foreground">Nenhum cliente.</li>}
+        </ul>
+        <div className="hidden md:block">
+          <Table>
+            <TableHeader>
               <TableRow>
-                <TableCell colSpan={8} className="py-6 text-center text-muted-foreground">Nenhum cliente.</TableCell>
+                <TableHead>Nome</TableHead>
+                <TableHead className="hidden md:table-cell">CPF/CNPJ</TableHead>
+                <TableHead className="hidden md:table-cell">E-mail</TableHead>
+                <TableHead>Telefone</TableHead>
+                <TableHead>Categoria</TableHead>
+                <TableHead className="text-right">Salas</TableHead>
+                <TableHead>Acesso</TableHead>
+                <TableHead className="text-right">Ações</TableHead>
               </TableRow>
-            )}
-          </TableBody>
-        </Table>
+            </TableHeader>
+            <TableBody>
+              {lista.map((c) => (
+                <TableRow key={c.id}>
+                  <TableCell className="font-medium">{c.nome}</TableCell>
+                  <TableCell className="hidden md:table-cell">{c.documento ?? '—'}</TableCell>
+                  <TableCell className="hidden md:table-cell">{c.email ?? '—'}</TableCell>
+                  <TableCell>{c.telefone ?? '—'}</TableCell>
+                  <TableCell>{rotuloCategoria(c, salas)}</TableCell>
+                  <TableCell className="text-right tabular-nums">{c.profile_id ? c.salas.length : '—'}</TableCell>
+                  <TableCell>{acesso(c)}</TableCell>
+                  <TableCell className="space-x-1 whitespace-nowrap text-right">{acoes(c)}</TableCell>
+                </TableRow>
+              ))}
+              {lista.length === 0 && (
+                <TableRow>
+                  <TableCell colSpan={8} className="py-6 text-center text-muted-foreground">Nenhum cliente.</TableCell>
+                </TableRow>
+              )}
+            </TableBody>
+          </Table>
+        </div>
       </CardContent>
 
       <Dialog open={!!edit} onOpenChange={(o) => !o && setEdit(null)}>

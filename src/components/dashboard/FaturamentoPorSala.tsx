@@ -27,7 +27,7 @@ export function FaturamentoPorSala({ dados }: { dados: FaturamentoSala[] }) {
         return (
           <li
             key={s.sala_id}
-            className="relative grid grid-cols-[7.5rem_1fr_6.5rem] items-center gap-3 text-sm"
+            className="relative grid grid-cols-[5.5rem_1fr_5.5rem] items-center gap-2 text-sm sm:grid-cols-[7.5rem_1fr_6.5rem] sm:gap-3"
             onMouseEnter={() => setHover(s.sala_id)}
             onMouseLeave={() => setHover(null)}
           >
@@ -48,7 +48,7 @@ export function FaturamentoPorSala({ dados }: { dados: FaturamentoSala[] }) {
                 </span>
               )}
             </span>
-            <span className="text-right font-medium tabular-nums">{formatMoeda(valor)}</span>
+            <span className="text-right text-xs font-medium tabular-nums whitespace-nowrap sm:text-sm">{formatMoeda(valor)}</span>
           </li>
         )
       })}

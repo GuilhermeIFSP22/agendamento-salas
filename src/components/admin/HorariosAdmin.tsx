@@ -78,20 +78,20 @@ export function HorariosAdmin(props: { hoje: string; versoes: HorarioVersao[]; f
           {DIAS.map((d) => {
             const f = rascunho[d.k]
             return (
-              <div key={d.k} className="grid grid-cols-[6rem_auto_1fr_1fr] items-center gap-2 text-sm">
-                <span>{d.nome}</span>
-                <label className="flex items-center gap-1.5">
+              <div key={d.k} className="grid grid-cols-2 items-center gap-2 text-sm max-sm:border-b max-sm:pb-3 sm:grid-cols-[6rem_auto_1fr_1fr]">
+                <span className="font-medium sm:font-normal">{d.nome}</span>
+                <label className="flex items-center gap-1.5 max-sm:min-h-9 max-sm:justify-self-end">
                   <Checkbox
                     checked={!!f}
                     onCheckedChange={(c) => setRascunho({ ...rascunho, [d.k]: c ? ['08:00', '18:00'] : null })}
                   />
                   Aberto
                 </label>
-                <NativeSelect disabled={!f} value={f?.[0] ?? ''} aria-label={`${d.nome} abre`} onChange={(e) => setRascunho({ ...rascunho, [d.k]: [e.target.value, f![1]] })}>
+                <NativeSelect className="max-sm:h-9" disabled={!f} value={f?.[0] ?? ''} aria-label={`${d.nome} abre`} onChange={(e) => setRascunho({ ...rascunho, [d.k]: [e.target.value, f![1]] })}>
                   {!f && <option value="">—</option>}
                   {HORAS.map((h) => <option key={h}>{h}</option>)}
                 </NativeSelect>
-                <NativeSelect disabled={!f} value={f?.[1] ?? ''} aria-label={`${d.nome} fecha`} onChange={(e) => setRascunho({ ...rascunho, [d.k]: [f![0], e.target.value] })}>
+                <NativeSelect className="max-sm:h-9" disabled={!f} value={f?.[1] ?? ''} aria-label={`${d.nome} fecha`} onChange={(e) => setRascunho({ ...rascunho, [d.k]: [f![0], e.target.value] })}>
                   {!f && <option value="">—</option>}
                   {HORAS.slice(1).map((h) => <option key={h}>{h}</option>)}
                 </NativeSelect>
@@ -99,11 +99,11 @@ export function HorariosAdmin(props: { hoje: string; versoes: HorarioVersao[]; f
             )
           })}
           <div className="flex flex-wrap items-end gap-2 pt-2">
-            <div className="grid gap-1">
+            <div className="grid gap-1 max-sm:w-full">
               <Label htmlFor="desde">Válido a partir de</Label>
-              <Input id="desde" type="date" min={props.hoje} value={desde} onChange={(e) => setDesde(e.target.value)} className="w-44" />
+              <Input id="desde" type="date" min={props.hoje} value={desde} onChange={(e) => setDesde(e.target.value)} className="max-sm:h-9 max-sm:w-full sm:w-44" />
             </div>
-            <Button onClick={salvar} disabled={pending || !desde}>Salvar horário</Button>
+            <Button className="max-sm:h-9 max-sm:w-full" onClick={salvar} disabled={pending || !desde}>Salvar horário</Button>
           </div>
 
           <div className="grid gap-1.5 border-t pt-3">
@@ -128,26 +128,27 @@ export function HorariosAdmin(props: { hoje: string; versoes: HorarioVersao[]; f
           </CardHeader>
           <CardContent className="grid gap-3">
             <form onSubmit={addFechamento} className="flex flex-wrap items-end gap-2">
-              <div className="grid gap-1">
+              <div className="grid gap-1 max-sm:w-full">
                 <Label htmlFor="fdata">Data</Label>
-                <Input id="fdata" type="date" required value={fData} onChange={(e) => setFData(e.target.value)} className="w-44" />
+                <Input id="fdata" type="date" required value={fData} onChange={(e) => setFData(e.target.value)} className="max-sm:h-9 max-sm:w-full sm:w-44" />
               </div>
-              <div className="grid flex-1 gap-1">
+              <div className="grid min-w-0 flex-1 gap-1 max-sm:basis-full">
                 <Label htmlFor="fmotivo">Motivo</Label>
-                <Input id="fmotivo" placeholder="Ex.: Feriado" value={fMotivo} onChange={(e) => setFMotivo(e.target.value)} />
+                <Input id="fmotivo" placeholder="Ex.: Feriado" value={fMotivo} onChange={(e) => setFMotivo(e.target.value)} className="max-sm:h-9" />
               </div>
-              <Button type="submit" disabled={pending}>Adicionar</Button>
+              <Button type="submit" className="max-sm:h-9 max-sm:w-full" disabled={pending}>Adicionar</Button>
             </form>
             <ul className="grid gap-1 text-sm">
               {props.fechamentos.map((f) => (
-                <li key={f.id} className="flex items-center justify-between rounded-md border px-3 py-1.5">
-                  <span>
+                <li key={f.id} className="flex items-center justify-between gap-2 rounded-md border px-3 py-1.5">
+                  <span className="min-w-0">
                     <span className="font-medium tabular-nums">{br(f.data)}</span>{' '}
                     <span className="text-muted-foreground">{f.motivo}</span>
                   </span>
                   <Button
                     variant="ghost"
                     size="xs"
+                    className="max-md:h-8"
                     disabled={pending}
                     onClick={() => startTransition(async () => void tratar(await removerFechamento(f.id), 'Fechamento removido'))}
                   >
@@ -167,7 +168,7 @@ export function HorariosAdmin(props: { hoje: string; versoes: HorarioVersao[]; f
           </CardHeader>
           <CardContent>
             <NativeSelect
-              className="w-40"
+              className="max-sm:h-9 sm:w-40"
               defaultValue={props.granularidade}
               onChange={(e) => startTransition(async () => void tratar(await salvarGranularidade(Number(e.target.value)), 'Intervalo atualizado'))}
             >

@@ -54,15 +54,15 @@ export function PedidosAcesso({ pedidos, salas }: { pedidos: Pedido[]; salas: Sa
       <CardContent>
         <ul className="grid divide-y">
           {pedidos.map((p) => (
-            <li key={p.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2 text-sm">
+            <li key={p.id} className="flex flex-col gap-1 py-3 text-sm md:flex-row md:flex-wrap md:items-center md:gap-x-3 md:py-2">
               <span className="font-medium">{p.nome}</span>
-              <span className="text-muted-foreground">{p.email}</span>
+              <span className="break-all text-muted-foreground">{p.email}</span>
               <span className="text-muted-foreground">{p.telefone}</span>
               <span className="text-xs text-muted-foreground">pedido em {format(new Date(p.created_at), 'dd/MM/yyyy HH:mm')}</span>
-              <span className="ml-auto flex gap-1">
-                <Button size="sm" disabled={pending} onClick={() => setAprovando(p)}>Aprovar</Button>
+              <span className="mt-1 flex gap-2 md:mt-0 md:ml-auto md:gap-1">
+                <Button size="sm" className="max-md:h-9 max-md:flex-1" disabled={pending} onClick={() => setAprovando(p)}>Aprovar</Button>
                 <AlertDialog>
-                  <AlertDialogTrigger render={<Button size="sm" variant="ghost" className="text-destructive" disabled={pending} />}>
+                  <AlertDialogTrigger render={<Button size="sm" variant="ghost" className="text-destructive max-md:h-9 max-md:flex-1" disabled={pending} />}>
                     Recusar
                   </AlertDialogTrigger>
                   <AlertDialogContent>

@@ -91,15 +91,53 @@ export function SalasAdmin({ salas, valores, hoje }: { salas: Sala[]; valores: V
   }
 
   const historico = edit?.id ? (valores.mensais[edit.id] ?? []) : []
+  const valorDe = (s: Sala) => rotuloValorSala(s.categoria, valores.hora[s.id] ?? null, valorVigente(valores.mensais[s.id] ?? [], hoje))
+  const acoes = (s: Sala, mobile = false) => (
+    <>
+      <Button
+        variant="ghost"
+        size="sm"
+        className={mobile ? 'h-9 flex-1' : undefined}
+        onClick={() => abrir({ id: s.id, nome: s.nome, capacidade: s.capacidade, descricao: s.descricao, cor: s.cor, categoria: s.categoria })}
+      >
+        Editar
+      </Button>
+      <Button variant="outline" size="sm" className={mobile ? 'h-9 flex-1' : undefined} disabled={pending} onClick={() => alternar(s)}>
+        {s.ativa ? 'Desativar' : 'Reativar'}
+      </Button>
+    </>
+  )
 
   return (
     <Card>
       <CardContent className="grid gap-3">
         <div className="flex justify-end">
-          <Button onClick={() => abrir({ nome: '', capacidade: null, descricao: null, cor: CORES[salas.length % CORES.length], categoria: 'locatario' })}>
+          <Button className="max-md:h-9 max-md:w-full" onClick={() => abrir({ nome: '', capacidade: null, descricao: null, cor: CORES[salas.length % CORES.length], categoria: 'locatario' })}>
             Nova sala
           </Button>
         </div>
+        {/* Celular: um cartão por sala, com as ações sempre visíveis. */}
+        <ul className="grid gap-2 md:hidden">
+          {salas.map((s) => (
+            <li key={s.id} className="grid gap-2 rounded-lg border p-3 text-sm">
+              <div className="flex items-start justify-between gap-2">
+                <span className="flex min-w-0 items-center gap-2 font-medium">
+                  <span className="size-2.5 shrink-0 rounded-full" style={{ background: s.cor }} aria-hidden />
+                  <span className="truncate">{s.nome}</span>
+                </span>
+                {s.ativa ? <Badge>Ativa</Badge> : <Badge variant="secondary">Inativa</Badge>}
+              </div>
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-muted-foreground">
+                <Badge variant={s.categoria === 'sublocatario' ? 'default' : 'outline'}>{ROTULO_CATEGORIA[s.categoria]}</Badge>
+                <span className="tabular-nums">{valorDe(s)}</span>
+                {s.capacidade != null && <span className="tabular-nums">{s.capacidade} pessoas</span>}
+              </div>
+              {s.descricao && <p className="line-clamp-2 text-muted-foreground">{s.descricao}</p>}
+              <div className="flex gap-2">{acoes(s, true)}</div>
+            </li>
+          ))}
+        </ul>
+        <div className="hidden md:block">
         <Table>
           <TableHeader>
             <TableRow>
@@ -123,23 +161,17 @@ export function SalasAdmin({ salas, valores, hoje }: { salas: Sala[]; valores: V
                   <Badge variant={s.categoria === 'sublocatario' ? 'default' : 'outline'}>{ROTULO_CATEGORIA[s.categoria]}</Badge>
                 </TableCell>
                 <TableCell className="text-right tabular-nums whitespace-nowrap">
-                  {rotuloValorSala(s.categoria, valores.hora[s.id] ?? null, valorVigente(valores.mensais[s.id] ?? [], hoje))}
+                  {valorDe(s)}
                 </TableCell>
                 <TableCell className="text-right tabular-nums">{s.capacidade ?? '—'}</TableCell>
                 <TableCell className="hidden max-w-xs truncate text-muted-foreground md:table-cell">{s.descricao}</TableCell>
                 <TableCell>{s.ativa ? <Badge>Ativa</Badge> : <Badge variant="secondary">Inativa</Badge>}</TableCell>
-                <TableCell className="space-x-1 text-right">
-                  <Button variant="ghost" size="sm" onClick={() => abrir({ id: s.id, nome: s.nome, capacidade: s.capacidade, descricao: s.descricao, cor: s.cor, categoria: s.categoria })}>
-                    Editar
-                  </Button>
-                  <Button variant="outline" size="sm" disabled={pending} onClick={() => alternar(s)}>
-                    {s.ativa ? 'Desativar' : 'Reativar'}
-                  </Button>
-                </TableCell>
+                <TableCell className="space-x-1 text-right">{acoes(s)}</TableCell>
               </TableRow>
             ))}
           </TableBody>
         </Table>
+        </div>
       </CardContent>
 
       <Dialog open={!!edit} onOpenChange={(o) => !o && setEdit(null)}>
@@ -183,7 +215,7 @@ export function SalasAdmin({ salas, valores, hoje }: { salas: Sala[]; valores: V
                 </div>
               ) : (
                 <div className="grid gap-2">
-                  <div className="grid grid-cols-2 gap-2">
+                  <div className="grid gap-2 sm:grid-cols-2">
                     <div className="grid gap-2">
                       <Label htmlFor="valor-mensal">Valor mensal (R$)</Label>
                       <Input

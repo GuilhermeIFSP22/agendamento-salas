@@ -41,9 +41,9 @@ export default async function DashboardPage(props: PageProps<'/dashboard'>) {
   const periodo = granularidade === 'mes' ? 'Por mês' : 'Por semana'
 
   return (
-    <div className="viz-root grid gap-4">
+    <div className="viz-root grid grid-cols-1 gap-4">
       <div className="flex flex-col gap-1">
-        <h1 className="text-xl font-semibold">Dashboard de ocupação e faturamento</h1>
+        <h1 className="text-lg font-semibold md:text-xl">Dashboard de ocupação e faturamento</h1>
         <p className="text-sm text-muted-foreground">
           Ocupação = horas reservadas ÷ horas de funcionamento disponíveis (descontados fechamentos e salas inativas).
         </p>
@@ -51,7 +51,7 @@ export default async function DashboardPage(props: PageProps<'/dashboard'>) {
       <Filtros filtros={filtros} salas={salas.data ?? []} />
       {erro && <p className="rounded-md bg-destructive/10 px-3 py-2 text-sm text-destructive">Não foi possível carregar os indicadores.</p>}
       <KpiCards k={(kpis.data as Kpis | null) ?? vazio} />
-      <div className="grid gap-4 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <ChartCard titulo="Ocupação por sala" descricao="Ranking das salas mais e menos usadas no período">
           <OcupacaoPorSala dados={(porSala.data ?? []) as OcupacaoSala[]} />
         </ChartCard>
@@ -67,14 +67,14 @@ export default async function DashboardPage(props: PageProps<'/dashboard'>) {
       </div>
 
       <div className="mt-2 flex flex-col gap-1">
-        <h2 className="text-lg font-semibold">Faturamento</h2>
+        <h2 className="text-base font-semibold md:text-lg">Faturamento</h2>
         <p className="text-sm text-muted-foreground">
           Previsto pelos valores cadastrados. Aluguéis mensais são proporcionais aos dias do período. Locações por hora usam o valor
           gravado no momento da reserva.
         </p>
       </div>
       <KpisFinanceiro k={(kpisFin.data as KpisFin | null) ?? KPIS_FIN_VAZIO} />
-      <div className="grid gap-4 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <ChartCard titulo="Faturamento por sala" descricao="Aluguel mensal ou soma das locações por hora no período">
           <FaturamentoPorSala dados={(fatSala.data ?? []) as FaturamentoSala[]} />
         </ChartCard>

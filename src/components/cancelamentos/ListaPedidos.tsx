@@ -87,13 +87,15 @@ export function ListaPedidos(props: {
     return (
       <li key={p.id} className="grid gap-2 py-3 first:pt-0 last:pb-0">
         <div className="flex flex-wrap items-start justify-between gap-2">
-          <div className="grid gap-0.5">
-            <span className="flex items-center gap-2 font-medium">
-              <span className="size-2.5 shrink-0 rounded-full" style={{ background: sala?.cor ?? '#64748b' }} aria-hidden />
-              {sala?.nome ?? 'Sala'} · <span className="capitalize">{format(ini, 'EEE dd/MM', { locale: ptBR })}</span> ·{' '}
-              {format(ini, 'HH:mm')}–{format(toSaoPauloDate(p.reserva.fim), 'HH:mm')}
+          <div className="grid min-w-0 gap-0.5">
+            <span className="flex items-start gap-2 font-medium">
+              <span className="mt-1.5 size-2.5 shrink-0 rounded-full" style={{ background: sala?.cor ?? '#64748b' }} aria-hidden />
+              <span className="min-w-0">
+                {sala?.nome ?? 'Sala'} · <span className="capitalize">{format(ini, 'EEE dd/MM', { locale: ptBR })}</span> ·{' '}
+                <span className="whitespace-nowrap">{format(ini, 'HH:mm')}–{format(toSaoPauloDate(p.reserva.fim), 'HH:mm')}</span>
+              </span>
             </span>
-            <span className="text-sm text-muted-foreground">
+            <span className="break-words text-sm text-muted-foreground">
               {!profissional && <>{cliente?.nome ?? 'Cliente'} · </>}
               {p.reserva.titulo} · pedido em {quando(p.created_at)}
             </span>
@@ -106,7 +108,7 @@ export function ListaPedidos(props: {
         <p className="text-sm text-muted-foreground">{detalhe}</p>
         {status === 'recusado' && p.motivo_recusa && <p className="text-sm">Motivo da recusa: “{p.motivo_recusa}”</p>}
         {status === 'pendente' && (
-          <div className="flex flex-wrap gap-2">
+          <div className="flex flex-wrap gap-2 [&>*]:max-md:h-9 [&>*]:max-md:flex-1">
             {profissional ? (
               <Button
                 variant="outline"

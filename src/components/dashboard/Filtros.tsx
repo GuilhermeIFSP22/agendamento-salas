@@ -39,7 +39,7 @@ export function Filtros({ filtros, salas }: { filtros: F; salas: Pick<Sala, 'id'
     <div className={cn('flex flex-wrap items-center gap-2 transition-opacity', pending && 'opacity-60')}>
       <NativeSelect
         aria-label="Período"
-        className="w-44"
+        className="max-sm:h-9 max-sm:w-full sm:w-44"
         value={filtros.preset}
         onChange={(e) => aplicar({ preset: e.target.value as Preset })}
       >
@@ -51,9 +51,9 @@ export function Filtros({ filtros, salas }: { filtros: F; salas: Pick<Sala, 'id'
       </NativeSelect>
       {filtros.preset === 'custom' ? (
         <>
-          <Input type="date" aria-label="De" className="w-40" defaultValue={filtros.de} onBlur={(e) => aplicar({ de: e.target.value })} />
+          <Input type="date" aria-label="De" className="max-sm:h-9 max-sm:min-w-0 max-sm:flex-1 sm:w-40" defaultValue={filtros.de} onBlur={(e) => aplicar({ de: e.target.value })} />
           <span className="text-sm text-muted-foreground">até</span>
-          <Input type="date" aria-label="Até" className="w-40" defaultValue={filtros.ate} onBlur={(e) => aplicar({ ate: e.target.value })} />
+          <Input type="date" aria-label="Até" className="max-sm:h-9 max-sm:min-w-0 max-sm:flex-1 sm:w-40" defaultValue={filtros.ate} onBlur={(e) => aplicar({ ate: e.target.value })} />
         </>
       ) : (
         <span className="text-sm text-muted-foreground tabular-nums">
@@ -71,7 +71,7 @@ export function Filtros({ filtros, salas }: { filtros: F; salas: Pick<Sala, 'id'
               onClick={() => filtrarSala(s.id)}
               title={on && filtrada ? 'Clique para mostrar todas as salas' : `Mostrar só ${s.nome}`}
               className={cn(
-                'flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium transition-colors hover:bg-muted',
+                'flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium transition-colors hover:bg-muted md:py-1',
                 filtrada && on && 'border-foreground bg-background shadow-sm ring-1 ring-foreground',
                 filtrada && !on && 'text-muted-foreground opacity-60',
                 !filtrada && 'bg-background shadow-sm',

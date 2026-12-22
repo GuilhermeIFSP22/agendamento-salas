@@ -13,7 +13,7 @@ export function RankingClientes({ dados }: { dados: ClienteRanking[] }) {
           <TableHead className="w-8">#</TableHead>
           <TableHead>Cliente</TableHead>
           <TableHead className="text-right">Horas</TableHead>
-          <TableHead className="text-right">Reservas</TableHead>
+          <TableHead className="hidden text-right sm:table-cell">Reservas</TableHead>
           <TableHead className="text-right">Valor</TableHead>
         </TableRow>
       </TableHeader>
@@ -21,11 +21,11 @@ export function RankingClientes({ dados }: { dados: ClienteRanking[] }) {
         {dados.map((c, i) => (
           <TableRow key={c.cliente_id}>
             <TableCell className="text-muted-foreground">{i + 1}</TableCell>
-            <TableCell className="font-medium">{c.nome}</TableCell>
+            <TableCell className="max-w-[10rem] truncate font-medium sm:max-w-none" title={c.nome}>{c.nome}</TableCell>
             <TableCell className="text-right tabular-nums">
               {Number(c.horas).toLocaleString('pt-BR', { maximumFractionDigits: 1 })}
             </TableCell>
-            <TableCell className="text-right tabular-nums">{c.reservas}</TableCell>
+            <TableCell className="hidden text-right tabular-nums sm:table-cell">{c.reservas}</TableCell>
             <TableCell className="text-right tabular-nums whitespace-nowrap">{formatMoeda(Number(c.valor))}</TableCell>
           </TableRow>
         ))}

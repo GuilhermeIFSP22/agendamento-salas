@@ -27,8 +27,47 @@ export function UsuariosAdmin({ usuarios, euId }: { usuarios: Profile[]; euId: s
 
   return (
     <div className="grid gap-4 lg:grid-cols-[1fr_22rem]">
-      <Card>
+      <Card className="min-w-0">
         <CardContent>
+          {/* Celular: um cartão por usuário, com perfil e ação sempre visíveis. */}
+          <ul className="grid gap-2 md:hidden">
+            {usuarios.map((u) => {
+              const eu = u.id === euId
+              return (
+                <li key={u.id} className="grid gap-2 rounded-lg border p-3 text-sm">
+                  <div className="flex items-start justify-between gap-2">
+                    <span className="min-w-0 font-medium">
+                      {u.nome || '—'} {eu && <Badge variant="secondary" className="ml-1">você</Badge>}
+                    </span>
+                    {u.ativo ? <Badge>Ativo</Badge> : <Badge variant="secondary">Inativo</Badge>}
+                  </div>
+                  <span className="break-all text-muted-foreground">{u.email}</span>
+                  <div className="flex gap-2">
+                    <NativeSelect
+                      className="h-9 min-w-0 flex-1"
+                      disabled={eu || pending}
+                      value={u.role}
+                      aria-label={`Perfil de ${u.nome}`}
+                      onChange={(e) => run(alterarPerfil(u.id, e.target.value as PerfilEquipe), 'Perfil atualizado')}
+                    >
+                      <option value="secretaria">Secretária</option>
+                      <option value="admin">Administrador</option>
+                    </NativeSelect>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      className="h-9"
+                      disabled={eu || pending}
+                      onClick={() => run(alterarAtivo(u.id, !u.ativo), u.ativo ? 'Usuário desativado' : 'Usuário reativado')}
+                    >
+                      {u.ativo ? 'Desativar' : 'Reativar'}
+                    </Button>
+                  </div>
+                </li>
+              )
+            })}
+          </ul>
+          <div className="hidden md:block">
           <Table>
             <TableHeader>
               <TableRow>
@@ -76,6 +115,7 @@ export function UsuariosAdmin({ usuarios, euId }: { usuarios: Profile[]; euId: s
               })}
             </TableBody>
           </Table>
+          </div>
         </CardContent>
       </Card>
 

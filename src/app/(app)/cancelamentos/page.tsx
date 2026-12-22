@@ -26,7 +26,7 @@ export default async function CancelamentosPage() {
   return (
     <div className="grid max-w-3xl gap-4">
       <div className="grid gap-1">
-        <h1 className="text-xl font-semibold">{profissional ? 'Meus cancelamentos' : 'Pedidos de cancelamento'}</h1>
+        <h1 className="text-lg font-semibold md:text-xl">{profissional ? 'Meus cancelamentos' : 'Pedidos de cancelamento'}</h1>
         <p className="text-sm text-muted-foreground">
           {profissional
             ? 'Cancelamentos pedidos com menos de 24h de antecedência precisam da aprovação da secretária ou do administrador. Acompanhe aqui o andamento.'
