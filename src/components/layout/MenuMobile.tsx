@@ -4,12 +4,12 @@ import { useState } from 'react'
 import { MenuIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet'
-import { NavLinks } from './NavLinks'
+import { NavLinks, type LinkNav } from './NavLinks'
 import { Marca } from './Marca'
 
 /** Menu lateral do celular: navegação + rodapé (usuário, perfis de demonstração, sair). */
 export function MenuMobile(props: {
-  links: { href: string; label: string }[]
+  links: LinkNav[]
   usuario: string
   children?: React.ReactNode
 }) {

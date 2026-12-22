@@ -41,6 +41,7 @@
   .agenda-wrapper .rbc-toolbar .rbc-btn-group { display: flex; width: 100%; }
   .agenda-wrapper .rbc-toolbar .rbc-btn-group button { flex: 1; padding: 0.45rem 0.25rem; font-size: 0.8rem; white-space: nowrap; }
   .agenda-wrapper .rbc-time-view, .agenda-wrapper .rbc-time-content { min-height: 55vh; }
+  .agenda-wrapper .rbc-month-view { min-height: 30rem; }
 }
 
 /* Grade de horários (Semana / Dia com várias salas): rola para o lado dentro do cartão. */

@@ -53,7 +53,7 @@ export function criarListaView(salas: Sala[], clientes: Cliente[]) {
                     <button
                       type="button"
                       onClick={() => onSelectEvent?.(e)}
-                      className="group flex w-full items-stretch gap-3 rounded-lg border bg-background p-3 text-left transition-colors hover:bg-muted/60 focus-visible:outline-2 focus-visible:outline-ring"
+                      className="group flex w-full items-stretch gap-3 rounded-lg border bg-card p-3 text-left transition-colors hover:bg-muted/60 focus-visible:outline-2 focus-visible:outline-ring"
                     >
                       <span className="w-1 shrink-0 rounded-full" style={{ background: e.color }} aria-hidden />
                       <span className="flex w-24 shrink-0 flex-col">

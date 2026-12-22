@@ -357,7 +357,7 @@ export function Agenda(props: {
 
   if (profissional && salasAtivas.length === 0) {
     return (
-      <div className="rounded-xl border bg-background p-8 text-center shadow-sm">
+      <div className="rounded-xl border bg-card p-8 text-center shadow-sm">
         <p className="font-medium">Nenhuma sala liberada para você ainda</p>
         <p className="mt-1 text-sm text-muted-foreground">Assim que o administrador liberar suas salas, elas aparecem aqui.</p>
       </div>
@@ -383,12 +383,12 @@ export function Agenda(props: {
           <div className="p-3 [&_aside]:border-0 [&_aside]:p-0 [&_aside]:shadow-none">{painel}</div>
         </SheetContent>
       </Sheet>
-      <div className="hidden lg:sticky lg:top-18 lg:block">{painel}</div>
+      <div className="hidden lg:sticky lg:top-4 lg:block">{painel}</div>
 
       <div className="grid min-w-0 gap-2">
       {carregando && <span className="hidden text-xs text-muted-foreground lg:block">Carregando…</span>}
       <div
-        className={cn('agenda-wrapper min-w-0 rounded-xl border bg-background p-2 shadow-sm', telaPequena && 'agenda-wrapper--celular')}
+        className={cn('agenda-wrapper min-w-0 rounded-xl border bg-card p-2 shadow-sm', telaPequena && 'agenda-wrapper--celular')}
         style={gradeMin ? ({ '--grade-min': `${gradeMin}px` } as React.CSSProperties) : undefined}
       >
         <DnDCalendar

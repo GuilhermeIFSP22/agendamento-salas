@@ -36,7 +36,7 @@ export function AgendaFiltros(props: {
   const fechado = (d: Date) => !isDiaAberto(horariosVigentes(props.horarios, d), props.fechamentos, d)
 
   return (
-    <aside className="grid content-start gap-5 rounded-xl border bg-background p-3 shadow-sm">
+    <aside className="grid content-start gap-5 rounded-xl border bg-card p-3 shadow-sm">
       <Button onClick={props.onNova} className="w-full">
         <PlusIcon /> Nova reserva
       </Button>
@@ -109,7 +109,7 @@ export function AgendaFiltros(props: {
             </button>
           )}
         </div>
-        <div className="flex flex-wrap gap-1.5">
+        <div className="grid grid-cols-3 gap-1.5">
           {props.salas.map((s) => {
             const on = props.marcadas.includes(s.id)
             return (
@@ -119,14 +119,14 @@ export function AgendaFiltros(props: {
                 aria-pressed={on}
                 onClick={() => props.onMarcadas(alternarSala(props.marcadas, todas, s.id))}
                 className={cn(
-                  'flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium transition-colors',
+                  'flex min-w-0 items-center justify-center gap-1.5 rounded-full border px-2 py-1.5 text-xs font-medium transition-colors',
                   on
                     ? 'border-foreground bg-foreground text-background shadow-sm'
                     : 'bg-background hover:bg-muted',
                 )}
               >
                 <span className="size-2.5 rounded-full ring-1 ring-background/60" style={{ background: s.cor }} aria-hidden />
-                {s.nome}
+                <span className="truncate">{s.nome}</span>
               </button>
             )
           })}
