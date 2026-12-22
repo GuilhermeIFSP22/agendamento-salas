@@ -104,45 +104,36 @@ export function ListaPedidos(props: {
       }
     })()
     return (
-      <li key={p.id} className={cn('grid gap-3 rounded-xl border border-l-4 bg-card p-4 shadow-sm', FAIXA_STATUS[status])}>
-        <div className="flex flex-wrap items-start justify-between gap-2">
-          <span className="flex min-w-0 items-start gap-2 font-medium">
-            <span className="mt-1.5 size-2.5 shrink-0 rounded-full" style={{ background: sala?.cor ?? '#64748b' }} aria-hidden />
-            <span className="min-w-0">
-              {sala?.nome ?? 'Sala'} · <span className="inline-block first-letter:uppercase">{format(ini, "EEEE, dd/MM", { locale: ptBR })}</span> ·{' '}
+      <li key={p.id} className={cn('flex flex-col gap-2 rounded-xl border border-l-4 bg-card px-3.5 py-3 shadow-sm', FAIXA_STATUS[status])}>
+        <div className="flex items-start justify-between gap-2">
+          <span className="flex min-w-0 items-center gap-2 text-sm font-semibold">
+            <span className="size-2.5 shrink-0 rounded-full" style={{ background: sala?.cor ?? '#64748b' }} aria-hidden />
+            <span className="min-w-0 truncate">
+              {sala?.nome ?? 'Sala'} · <span className="inline-block first-letter:uppercase">{format(ini, "EEE dd/MM", { locale: ptBR })}</span> ·{' '}
               <span className="whitespace-nowrap">{format(ini, 'HH:mm')}–{format(toSaoPauloDate(p.reserva.fim), 'HH:mm')}</span>
             </span>
           </span>
-          <Badge variant="outline" className={COR_STATUS[status]}>
+          <Badge variant="outline" className={cn('shrink-0', COR_STATUS[status])}>
             {ROTULO_STATUS[status]}
           </Badge>
         </div>
-        <dl className="grid gap-x-4 gap-y-1.5 text-sm sm:grid-cols-[8.5rem_1fr]">
-          <dt className="text-muted-foreground">Reserva</dt>
-          <dd className="break-words">{p.reserva.titulo}</dd>
-          {!profissional && (
-            <>
-              <dt className="text-muted-foreground">Cliente</dt>
-              <dd>{cliente?.nome ?? 'Cliente'}</dd>
-            </>
-          )}
-          <dt className="text-muted-foreground">Pedido em</dt>
-          <dd>{quando(p.created_at)}</dd>
+        <p className="truncate text-xs text-muted-foreground" title={`${p.reserva.titulo}${!profissional && cliente ? ` · ${cliente.nome}` : ''}`}>
+          {p.reserva.titulo}
+          {!profissional && <> · {cliente?.nome ?? 'Cliente'}</>} · pedido em {quando(p.created_at)}
+        </p>
+        <div className="grid gap-1 text-[0.8rem] leading-snug">
           {p.motivo && (
-            <>
-              <dt className="text-muted-foreground">Motivo do pedido</dt>
-              <dd className="break-words">“{p.motivo}”</dd>
-            </>
+            <p className="break-words">
+              <span className="text-muted-foreground">Motivo: </span>“{p.motivo}”
+            </p>
           )}
-          <dt className="text-muted-foreground">{status === 'pendente' ? 'Situação' : 'Decisão'}</dt>
-          <dd>{detalhe}</dd>
+          <p className="text-muted-foreground">{detalhe}</p>
           {status === 'recusado' && p.motivo_recusa && (
-            <>
-              <dt className="text-muted-foreground">Motivo da recusa</dt>
-              <dd className="break-words font-medium">“{p.motivo_recusa}”</dd>
-            </>
+            <p className="break-words rounded-md bg-red-50 px-2 py-1 text-red-900">
+              <span className="font-medium">Motivo da recusa: </span>“{p.motivo_recusa}”
+            </p>
           )}
-        </dl>
+        </div>
         {status === 'pendente' && (
           <div className="flex flex-wrap gap-2 [&>*]:max-md:h-9 [&>*]:max-md:flex-1">
             {profissional ? (
@@ -209,7 +200,7 @@ export function ListaPedidos(props: {
             Nenhum pedido aguardando decisão.
           </p>
         ) : (
-          <ul className="grid gap-3">{pendentes.map(item)}</ul>
+          <ul className="grid gap-3 lg:grid-cols-2">{pendentes.map(item)}</ul>
         )}
       </section>
 
@@ -251,7 +242,7 @@ export function ListaPedidos(props: {
                   {g.titulo}
                   <span className="h-px flex-1 bg-border" aria-hidden />
                 </h3>
-                <ul className="grid gap-3">{g.pedidos.map(item)}</ul>
+                <ul className="grid gap-3 lg:grid-cols-2">{g.pedidos.map(item)}</ul>
               </div>
             ))}
           </div>

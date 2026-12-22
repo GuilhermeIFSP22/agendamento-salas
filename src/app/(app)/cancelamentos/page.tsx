@@ -24,7 +24,7 @@ export default async function CancelamentosPage() {
   ])
 
   return (
-    <div className="grid max-w-3xl gap-4">
+    <div className="grid gap-4">
       <div className="grid gap-1">
         <h1 className="text-lg font-semibold md:text-xl">{profissional ? 'Meus cancelamentos' : 'Pedidos de cancelamento'}</h1>
         <p className="text-sm text-muted-foreground">
