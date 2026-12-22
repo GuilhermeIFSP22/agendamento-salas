@@ -3,7 +3,8 @@
 --   admin@teste.local        / senha123  (administrador)
 --   secretaria@teste.local   / senha123  (secretária: vê as salas de Sublocatário)
 --   profissional@teste.local / senha123  (profissional: Salas 5 e 6 liberadas)
--- Reservas de ~3 meses atrás até ~1 mês à frente, relativas à data de hoje.
+-- Reservas de ~3 meses atrás até ~1 mês à frente, relativas à data de hoje,
+-- mais uma série semanal (secretária) e uma quinzenal (profissional) que vão até ~6 semanas à frente.
 
 select setseed(0.42);
 
@@ -164,6 +165,68 @@ set valor_hora = case when r.inicio < now() - interval '45 days' then round(vh.v
 from public.reservas r
 join public.salas_valor_hora vh on vh.sala_id = r.sala_id
 where rv.reserva_id = r.id;
+
+-- Reservas recorrentes (fictícias) -------------------------------------------
+-- O seed roda sem auth.uid(), então não usa criar_serie: grava a série e as sessões direto,
+-- pulando as datas de fechamento ou ainda ocupadas. serie_ordem conta também as datas puladas.
+-- Antes de cada sessão, as reservas sorteadas que batem com o horário da série são apagadas,
+-- para que a única data pulada seja a do feriado.
+--   * Semanal da secretária: Sala 6, 17h–18h, no dia da semana do feriado fictício,
+--     12 ocorrências começando 2 semanas antes dele (a do feriado é pulada).
+--   * Quinzenal do Profissional Teste (criada por ele): Sala 5, terças 9h–10h,
+--     6 ocorrências a partir da primeira terça de ~3 semanas atrás.
+do $$
+declare
+  v_cli_prof uuid := (select id from public.clientes where profile_id = 'a0000000-0000-4000-8000-000000000002');
+  v_feriado date := (select min(data) from public.fechamentos);
+  v_terca date := (current_date - 21) + ((9 - extract(isodow from current_date - 21)::int) % 7);
+  v_serie public.series%rowtype;
+  v_dia date;
+  v_ordem int;
+  v_ini timestamptz;
+  v_fim timestamptz;
+begin
+  for v_serie in
+    insert into public.series
+      (sala_id, cliente_id, titulo, frequencia, data_inicio, data_fim, hora_inicio, hora_fim, criado_por)
+    values
+      ((select id from public.salas where nome = 'Sala 6'),
+       (select id from public.clientes where nome = 'Eta Psicologia'),
+       'Grupo terapêutico', 'semanal', v_feriado - 14, v_feriado + 7 * 9, '17:00', '18:00',
+       'a0000000-0000-4000-8000-000000000003'),
+      ((select id from public.salas where nome = 'Sala 5'),
+       v_cli_prof, 'Atendimento quinzenal', 'quinzenal', v_terca, v_terca + 14 * 5, '09:00', '10:00',
+       'a0000000-0000-4000-8000-000000000002')
+    returning *
+  loop
+    v_ordem := 0;
+    for v_dia in
+      select d::date from generate_series(v_serie.data_inicio, v_serie.data_fim,
+        case v_serie.frequencia when 'semanal' then interval '7 days' else interval '14 days' end) d
+    loop
+      v_ordem := v_ordem + 1;
+      v_ini := (v_dia + v_serie.hora_inicio) at time zone 'America/Sao_Paulo';
+      v_fim := (v_dia + v_serie.hora_fim) at time zone 'America/Sao_Paulo';
+
+      -- Feriado: data pulada.
+      continue when exists (select 1 from public.fechamentos where data = v_dia);
+
+      -- Libera o horário (as reservas sorteadas acima não sabem da série); nenhuma tem pedido de cancelamento ainda.
+      delete from public.reservas
+      where sala_id = v_serie.sala_id and status = 'confirmada' and serie_id is null
+        and tstzrange(inicio, fim, '[)') && tstzrange(v_ini, v_fim, '[)');
+
+      -- Ocupado por outra sessão de série: data pulada.
+      continue when exists (select 1 from public.reservas
+        where sala_id = v_serie.sala_id and status = 'confirmada'
+          and tstzrange(inicio, fim, '[)') && tstzrange(v_ini, v_fim, '[)'));
+
+      insert into public.reservas (sala_id, cliente_id, titulo, inicio, fim, status, criado_por, serie_id, serie_ordem)
+      values (v_serie.sala_id, v_serie.cliente_id, v_serie.titulo, v_ini, v_fim, 'confirmada',
+              v_serie.criado_por, v_serie.id, v_ordem);
+    end loop;
+  end loop;
+end $$;
 
 -- Pedidos de cancelamento (fictícios) do Profissional Teste -------------------
 -- Um recusado e um aceito em reservas passadas, e um pendente na próxima reserva dele.

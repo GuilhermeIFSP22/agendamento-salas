@@ -39,7 +39,7 @@ As regras críticas ficam no banco (Postgres/Supabase) e valem mesmo que alguém
      npx supabase link --project-ref SEU_PROJECT_REF   # o ref aparece na URL do painel
      npm run db:push
      ```
-   - **Pelo painel:** abra o **SQL Editor** e execute, **na ordem**, o conteúdo de cada arquivo de `supabase/migrations/` (do `…000001` ao `…000014`).
+   - **Pelo painel:** abra o **SQL Editor** e execute, **na ordem**, o conteúdo de cada arquivo de `supabase/migrations/` (do `…000001` ao `…000018`).
 3. Em **Authentication → Sign In / Providers**:
    - mantenha **Email** habilitado;
    - **desative "Allow new users to sign up"**. Neste sistema, os usuários entram só por convite.
@@ -62,6 +62,7 @@ O arquivo `supabase/seed.sql` cria:
 - 6 salas e 12 clientes;
 - cerca de 4 meses de reservas fictícias;
 - um feriado;
+- duas séries de reservas recorrentes: uma semanal criada pela secretária (Sala 6, 17h–18h), que pula a data do feriado, e uma quinzenal do profissional de teste (Sala 5, terças 9h–10h);
 - três logins de teste (as Salas 5 e 6 são de Sublocatário);
 - dois pedidos de acesso pendentes:
 
@@ -206,6 +207,35 @@ No ranking de clientes, o valor de cada cliente soma as locações por hora dele
 - Uma reserva já em andamento só pode ser cancelada pela secretária ou pelo administrador.
 - **Sino:** para a secretária e o administrador, mostra quantos pedidos aguardam decisão. Para o profissional, mostra as decisões que ele ainda não viu. Abrir a aba **Cancelamentos** marca as decisões como vistas.
 - Não há envio de e-mail. Os avisos aparecem só dentro do sistema e atualizam em tempo real.
+
+## Reservas recorrentes
+
+Para quem atende toda semana ou a cada 15 dias no mesmo horário, como um psicólogo, dá para reservar a série inteira de uma vez.
+
+- **Como criar:** ao fazer uma reserva, marque **Repetir** e escolha a frequência:
+  - **semanal:** a cada 7 dias;
+  - **quinzenal:** a cada 14 dias;
+  - **mensal:** no mesmo dia do mês. Se o mês não tem esse dia (um dia 31, por exemplo), a data é pulada.
+
+  Depois escolha quando a série termina: **numa data** ou **após N sessões** (o padrão é 12 na semanal e 6 na quinzenal e na mensal). A tela mostra a prévia das datas antes de salvar.
+- **Quem pode:** as mesmas regras de uma reserva comum. O administrador cria em qualquer sala, a secretária nas salas de Sublocatário e o **profissional cria a própria série** nas salas liberadas para ele.
+- **Limite de 6 meses:** a última sessão pode ficar no máximo 6 meses depois da primeira. Para continuar depois disso, crie uma nova série.
+- **Datas puladas:** as datas livres são reservadas e as que têm problema ficam de fora. Ao salvar, aparece um resumo com as datas puladas e o motivo de cada uma:
+  - horário ocupado;
+  - unidade fechada (feriado ou fechamento);
+  - fora do horário de funcionamento;
+  - sala inativa;
+  - data no passado;
+  - dia inexistente no mês.
+
+  Se nenhuma data puder ser reservada, nada é gravado e o resumo explica o porquê.
+- **Cada sessão é uma reserva comum.** Ela aparece na agenda, entra na ocupação e no faturamento e segue a regra das 24h do cancelamento.
+- **"Só esta" ou "esta e as próximas":** ao editar ou cancelar uma sessão de série, o sistema pergunta o alcance:
+  - **só esta:** muda ou cancela apenas aquela sessão;
+  - **esta e as próximas:** aplica a mudança (por exemplo, outro horário ou outra sala) ou o cancelamento a ela e a todas as sessões seguintes da série. As sessões anteriores não mudam.
+
+  Também aqui as datas com problema ficam de fora e aparecem no resumo. No cancelamento pelo profissional, as sessões com menos de 24h viram **pedido de cancelamento** e as outras são canceladas direto. Sessões com pedido de cancelamento pendente não são remarcadas.
+- **Migrations:** em um banco que já está em uso, aplique `20261221000016_series.sql`, `20261221000017_criar_serie.sql` e `20261221000018_series_a_partir.sql`, nessa ordem (ou rode `npm run db:push`).
 
 ## Estrutura
 

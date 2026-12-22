@@ -47,7 +47,8 @@ describe('seed fictício', () => {
         (select count(*)::int from reservas r, p where r.cliente_id = p.cliente) as proprias,
         (select count(*)::int from reservas r join salas s on s.id = r.sala_id, p
           where r.cliente_id = p.cliente and s.categoria <> 'sublocatario') as fora,
-        (select count(*)::int from reservas r, p where r.criado_por = p.profile_id) as criadas`)
+        (select count(*)::int from reservas r, p
+          where r.criado_por = p.profile_id and r.cliente_id is distinct from p.cliente) as criadas`)
     expect(rows[0].proprias).toBeGreaterThan(0)
     expect(rows[0].fora).toBe(0)
     expect(rows[0].criadas).toBe(0)
@@ -135,6 +136,61 @@ describe('seed fictício', () => {
       { status: 'pendente', reserva_status: 'confirmada' },
       { status: 'recusado', reserva_status: 'confirmada' },
     ])
+  })
+
+  test('profissional de teste tem uma série quinzenal própria numa sala liberada', async () => {
+    const { rows } = await db.query<{ sessoes: number; categoria: string; criador: string; liberada: boolean }>(`
+      select (select count(*)::int from reservas r where r.serie_id = se.id) as sessoes,
+             s.categoria, pr.email as criador,
+             exists (select 1 from clientes_salas cs where cs.cliente_id = se.cliente_id and cs.sala_id = se.sala_id) as liberada
+      from series se
+      join clientes c on c.id = se.cliente_id
+      join profiles p on p.id = c.profile_id
+      join profiles pr on pr.id = se.criado_por
+      join salas s on s.id = se.sala_id
+      where se.frequencia = 'quinzenal' and p.email = 'profissional@teste.local'`)
+    expect(rows).toHaveLength(1)
+    expect(rows[0].sessoes).toBeGreaterThan(0)
+    expect(rows[0].categoria).toBe('sublocatario')
+    expect(rows[0].liberada).toBe(true)
+    expect(rows[0].criador).toBe('profissional@teste.local')
+  })
+
+  test('série semanal da secretária pula só o feriado fictício', async () => {
+    const { rows } = await db.query<{
+      id: string; previstas: number; sessoes: number; pulou_feriado: boolean; ordens: number[]
+    }>(`
+      select se.id,
+             (select count(*)::int from generate_series(se.data_inicio, se.data_fim, interval '7 days')) as previstas,
+             (select count(*)::int from reservas r where r.serie_id = se.id) as sessoes,
+             exists (select 1 from fechamentos f
+                     where f.data between se.data_inicio and se.data_fim
+                       and (f.data - se.data_inicio) % 7 = 0
+                       and not exists (select 1 from reservas r where r.serie_id = se.id
+                                       and (r.inicio at time zone 'America/Sao_Paulo')::date = f.data)) as pulou_feriado,
+             (select array_agg(r.serie_ordem order by r.inicio) from reservas r where r.serie_id = se.id) as ordens
+      from series se join profiles pr on pr.id = se.criado_por
+      where se.frequencia = 'semanal' and pr.email = 'secretaria@teste.local'`)
+    expect(rows).toHaveLength(1)
+    const r = rows[0]
+    expect(r.sessoes).toBe(r.previstas - 1)
+    expect(r.pulou_feriado).toBe(true)
+    // serie_ordem conta também a data pulada: há exatamente um buraco na sequência 1..previstas.
+    const todas = Array.from({ length: r.previstas }, (_, i) => i + 1)
+    expect(todas.filter((n) => !r.ordens.includes(n))).toHaveLength(1)
+  })
+
+  test('séries respeitam o limite de 6 meses e as sessões batem com o horário da série', async () => {
+    const { rows } = await db.query<{ fora: number; n: number }>(`
+      select count(*)::int as n,
+             count(*) filter (where se.data_fim > se.data_inicio + interval '6 months'
+               or (r.inicio at time zone 'America/Sao_Paulo')::time <> se.hora_inicio
+               or (r.fim at time zone 'America/Sao_Paulo')::time <> se.hora_fim
+               or r.sala_id <> se.sala_id
+               or r.cliente_id is distinct from se.cliente_id)::int as fora
+      from series se join reservas r on r.serie_id = se.id`)
+    expect(rows[0].n).toBeGreaterThan(0)
+    expect(rows[0].fora).toBe(0)
   })
 
   test('tem ao menos um dia de fechamento sem reservas', async () => {
