@@ -16,7 +16,7 @@ import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 
-/** Confirmação com campo de motivo opcional (até 500 caracteres). */
+/** Confirmação com campo de motivo (até 500 caracteres); com `obrigatorio`, só confirma com o motivo preenchido. */
 export function ConfirmarComMotivo(props: {
   gatilho: React.ReactNode
   variante?: 'default' | 'destructive' | 'outline'
@@ -26,9 +26,11 @@ export function ConfirmarComMotivo(props: {
   rotuloMotivo: string
   confirmar: string
   disabled: boolean
+  obrigatorio?: boolean
   onConfirmar: (motivo: string) => void
 }) {
   const [motivo, setMotivo] = useState('')
+  const faltaMotivo = !!props.obrigatorio && !motivo.trim()
   return (
     <AlertDialog onOpenChange={(o) => o && setMotivo('')}>
       <AlertDialogTrigger render={<Button variant={props.variante ?? 'default'} size={props.tamanho ?? 'default'} disabled={props.disabled} />}>
@@ -41,11 +43,23 @@ export function ConfirmarComMotivo(props: {
         </AlertDialogHeader>
         <div className="grid gap-2">
           <Label htmlFor="motivo-cancelamento">{props.rotuloMotivo}</Label>
-          <Textarea id="motivo-cancelamento" rows={3} maxLength={500} value={motivo} onChange={(e) => setMotivo(e.target.value)} />
+          <Textarea
+            id="motivo-cancelamento"
+            rows={3}
+            maxLength={500}
+            required={props.obrigatorio}
+            aria-invalid={faltaMotivo || undefined}
+            placeholder={props.obrigatorio ? 'Explique por que o cancelamento foi recusado' : undefined}
+            value={motivo}
+            onChange={(e) => setMotivo(e.target.value)}
+          />
+          <span className="text-right text-xs text-muted-foreground tabular-nums">{motivo.length}/500</span>
         </div>
         <AlertDialogFooter>
           <AlertDialogCancel>Voltar</AlertDialogCancel>
-          <AlertDialogAction onClick={() => props.onConfirmar(motivo)}>{props.confirmar}</AlertDialogAction>
+          <AlertDialogAction disabled={faltaMotivo} onClick={() => props.onConfirmar(motivo.trim())}>
+            {props.confirmar}
+          </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>
     </AlertDialog>

@@ -84,3 +84,22 @@ describe('listas e contadores', () => {
     expect(contarNaoVistos(pedidos, now)).toBe(2)
   })
 })
+
+describe('validarDecisao', () => {
+  test('recusar exige motivo preenchido', async () => {
+    const { validarDecisao } = await import('@/lib/cancelamentos/regras')
+    expect(validarDecisao(false, null)).toEqual({ ok: false, error: 'Informe o motivo da recusa.' })
+    expect(validarDecisao(false, '   ')).toEqual({ ok: false, error: 'Informe o motivo da recusa.' })
+    expect(validarDecisao(false, '  sem acordo  ')).toEqual({ ok: true, motivo: 'sem acordo' })
+  })
+
+  test('motivo acima de 500 caracteres é recusado', async () => {
+    const { validarDecisao } = await import('@/lib/cancelamentos/regras')
+    expect(validarDecisao(false, 'x'.repeat(501))).toEqual({ ok: false, error: 'O motivo pode ter até 500 caracteres.' })
+  })
+
+  test('aceitar não exige motivo', async () => {
+    const { validarDecisao } = await import('@/lib/cancelamentos/regras')
+    expect(validarDecisao(true, null)).toEqual({ ok: true, motivo: null })
+  })
+})

@@ -21,6 +21,7 @@ describe('mapDbError', () => {
     [{ code: 'P0001', message: 'CANCELAMENTO_PENDENTE' }, 'Há um pedido de cancelamento pendente. Desista do pedido antes de remarcar.'],
     [{ code: 'P0001', message: 'PEDIDO_JA_EXISTE' }, 'Já existe um pedido de cancelamento para esta reserva.'],
     [{ code: 'P0001', message: 'PEDIDO_ENCERRADO' }, 'Este pedido já foi resolvido ou a reserva já começou.'],
+    [{ code: 'P0001', message: 'MOTIVO_RECUSA_OBRIGATORIO' }, 'Informe o motivo da recusa.'],
     [{ code: 'P0001', message: 'CANCELAMENTO_DIRETO' }, 'Faltam 24h ou mais: você pode cancelar a reserva direto.'],
     [{ code: 'P0001', message: 'RESERVA_ENCERRADA' }, 'A reserva já começou ou foi cancelada.'],
     [{ code: 'XX000', message: 'boom' }, 'Não foi possível salvar. Tente novamente.'],

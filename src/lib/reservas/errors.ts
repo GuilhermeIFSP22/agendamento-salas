@@ -19,6 +19,7 @@ const POR_MENSAGEM: Record<string, string> = {
   CANCELAMENTO_PENDENTE: 'Há um pedido de cancelamento pendente. Desista do pedido antes de remarcar.',
   PEDIDO_JA_EXISTE: 'Já existe um pedido de cancelamento para esta reserva.',
   PEDIDO_ENCERRADO: 'Este pedido já foi resolvido ou a reserva já começou.',
+  MOTIVO_RECUSA_OBRIGATORIO: 'Informe o motivo da recusa.',
   CANCELAMENTO_DIRETO: 'Faltam 24h ou mais: você pode cancelar a reserva direto.',
   RESERVA_ENCERRADA: 'A reserva já começou ou foi cancelada.',
 }

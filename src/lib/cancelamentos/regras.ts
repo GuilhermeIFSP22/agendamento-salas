@@ -100,3 +100,17 @@ export function acoesDoPainel(s: {
     avisoEmAndamento: false,
   }
 }
+
+export const MOTIVO_MAX = 500
+
+/** Valida a decisão sobre um pedido: recusar exige motivo (até 500 caracteres); aceitar não. */
+export function validarDecisao(
+  aceitar: boolean,
+  motivo: string | null,
+): { ok: true; motivo: string | null } | { ok: false; error: string } {
+  const texto = motivo?.trim() ?? ''
+  if (texto.length > MOTIVO_MAX) return { ok: false, error: `O motivo pode ter até ${MOTIVO_MAX} caracteres.` }
+  if (aceitar) return { ok: true, motivo: texto || null }
+  if (!texto) return { ok: false, error: 'Informe o motivo da recusa.' }
+  return { ok: true, motivo: texto }
+}

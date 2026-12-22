@@ -135,7 +135,8 @@ export function ListaPedidos(props: {
                   tamanho="sm"
                   titulo="Recusar o cancelamento?"
                   descricao="A reserva continua valendo. O profissional verá a decisão na aba Cancelamentos."
-                  rotuloMotivo="Motivo da recusa (opcional, o profissional verá)"
+                  rotuloMotivo="Motivo da recusa (obrigatório, o profissional verá)"
+                  obrigatorio
                   confirmar="Recusar"
                   disabled={pending}
                   onConfirmar={(motivo) => executar(() => decidirCancelamento(p.id, false, motivo || null), 'Cancelamento recusado')}

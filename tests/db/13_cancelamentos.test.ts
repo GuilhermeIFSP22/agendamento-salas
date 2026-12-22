@@ -158,10 +158,25 @@ describe('decisão', () => {
     expect((await reserva(r)).status).toBe('confirmada')
   })
 
+  test('recusa sem motivo é bloqueada e o pedido continua pendente', async () => {
+    const r = await reservaDoProf(sub, 120)
+    const p = await solicitar(r)
+    await expect(decidir(admin, p, false, null)).rejects.toMatchObject({ message: 'MOTIVO_RECUSA_OBRIGATORIO' })
+    await expect(decidir(admin, p, false, '   ')).rejects.toMatchObject({ message: 'MOTIVO_RECUSA_OBRIGATORIO' })
+    expect((await pedido(p)).status).toBe('pendente')
+  })
+
+  test('aceitar continua sem exigir motivo', async () => {
+    const r = await reservaDoProf(sub, 120)
+    const p = await solicitar(r)
+    await decidir(admin, p, true)
+    expect((await pedido(p)).status).toBe('aceito')
+  })
+
   test('segunda decisão é recusada', async () => {
     const r = await reservaDoProf(sub, 120)
     const p = await solicitar(r)
-    await decidir(secretaria, p, false)
+    await decidir(secretaria, p, false, 'sem acordo')
     await expect(decidir(admin, p, true)).rejects.toMatchObject({ message: 'PEDIDO_ENCERRADO' })
   })
 

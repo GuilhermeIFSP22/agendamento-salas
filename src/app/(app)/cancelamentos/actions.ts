@@ -5,7 +5,7 @@ import { z } from 'zod'
 import { getSessionProfile } from '@/lib/auth/session'
 import { mapDbError } from '@/lib/reservas/errors'
 import { createServerClient } from '@/lib/supabase/server'
-import { PEDIDO_CAMPOS } from '@/lib/cancelamentos/regras'
+import { PEDIDO_CAMPOS, validarDecisao } from '@/lib/cancelamentos/regras'
 import type { ActionResult, PedidoCancelamento } from '@/lib/types/domain'
 
 const NAO_LOGADO: ActionResult<never> = { ok: false, error: 'Sua sessão expirou. Entre novamente.' }
@@ -41,9 +41,9 @@ export async function solicitarCancelamento(reservaId: string, motivo: string | 
 /** Admin (qualquer sala) ou secretária (salas Sublocatário): aceita ou recusa o pedido. */
 export async function decidirCancelamento(pedidoId: string, aceitar: boolean, motivo: string | null = null): Promise<ActionResult<PedidoCancelamento | null>> {
   if (!idSchema.safeParse(pedidoId).success) return { ok: false, error: 'Pedido inválido.' }
-  const m = motivoSchema.safeParse(motivo)
-  if (!m.success) return { ok: false, error: m.error.issues[0]?.message ?? 'Motivo inválido.' }
-  return chamar('decidir_cancelamento', { p_pedido: pedidoId, p_aceitar: aceitar, p_motivo: m.data || null }, pedidoId)
+  const v = validarDecisao(aceitar, motivo)
+  if (!v.ok) return v
+  return chamar('decidir_cancelamento', { p_pedido: pedidoId, p_aceitar: aceitar, p_motivo: v.motivo }, pedidoId)
 }
 
 /** Profissional: desiste do pedido pendente; a reserva segue normal. */
