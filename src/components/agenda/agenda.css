@@ -32,3 +32,30 @@
   outline: 2px dashed #b45309;
   outline-offset: -2px;
 }
+
+/* ---------- Celular (< 768px) ---------- */
+@media (max-width: 767px) {
+  .agenda-wrapper .rbc-calendar { min-height: 0; font-size: 0.8rem; }
+  .agenda-wrapper .rbc-toolbar { flex-direction: column; align-items: stretch; gap: 0.4rem; margin-bottom: 0.5rem; }
+  .agenda-wrapper .rbc-toolbar .rbc-toolbar-label { order: -1; padding: 0; font-size: 0.95rem; text-align: center; }
+  .agenda-wrapper .rbc-toolbar .rbc-btn-group { display: flex; width: 100%; }
+  .agenda-wrapper .rbc-toolbar .rbc-btn-group button { flex: 1; padding: 0.45rem 0.25rem; font-size: 0.8rem; white-space: nowrap; }
+  .agenda-wrapper .rbc-time-view, .agenda-wrapper .rbc-time-content { min-height: 55vh; }
+}
+
+/* Grade de horários (Semana / Dia com várias salas): rola para o lado dentro do cartão. */
+.agenda-wrapper--celular .rbc-time-view { overflow-x: auto; overscroll-behavior-x: contain; }
+.agenda-wrapper--celular .rbc-time-view > .rbc-time-header,
+.agenda-wrapper--celular .rbc-time-view > .rbc-time-content { min-width: var(--grade-min, auto); }
+.agenda-wrapper--celular .rbc-header { font-size: 0.72rem; padding: 0.3rem 0.15rem; }
+.agenda-wrapper--celular .rbc-time-view .rbc-event { padding: 1px 3px; font-size: 0.7rem; }
+
+/* Mês no celular: barrinhas coloridas no lugar dos títulos cortados. */
+.agenda-wrapper--celular .rbc-month-view .rbc-header { font-size: 0.75rem; }
+.agenda-wrapper--celular .rbc-month-view .rbc-date-cell { font-size: 0.75rem; padding: 2px 4px 0 0; }
+.agenda-wrapper--celular .rbc-month-view .rbc-row-segment { padding: 1px 3px; }
+.agenda-wrapper--celular .rbc-month-view .rbc-event {
+  padding: 0; border: 0 !important; box-shadow: none; background: transparent !important; background-image: none !important; min-height: 0;
+}
+.agenda-wrapper--celular .rbc-month-view .rbc-event-content { overflow: visible; }
+.agenda-wrapper--celular .rbc-month-view .rbc-show-more { font-size: 0.65rem; padding: 0 2px; }

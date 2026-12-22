@@ -1,7 +1,7 @@
 import { AuthForm } from '@/components/layout/AuthForm'
 import { solicitarAcesso } from '../actions'
 
-export const metadata = { title: 'Solicitar acesso · Salas' }
+export const metadata = { title: 'Solicitar acesso · Núcleo Pulsare' }
 
 export default function SolicitarAcessoPage() {
   return (

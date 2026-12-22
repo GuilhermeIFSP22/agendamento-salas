@@ -8,6 +8,7 @@ import 'react-big-calendar/lib/addons/dragAndDrop/styles.css'
 import { addHours, format, getDay, parse, setHours, startOfDay, startOfWeek } from 'date-fns'
 import { ptBR } from 'date-fns/locale'
 import { toast } from 'sonner'
+import { MenuIcon, PlusIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { ReservaModal, type ReservaDraft } from './ReservaModal'
 import { ReservaPainel } from './ReservaPainel'
@@ -15,6 +16,10 @@ import { EscopoSerieDialog, type EscopoSerie } from './EscopoSerieDialog'
 import { ResumoSerieDialog, type ResumoSerie } from './ResumoSerieDialog'
 import { alterarSerieAPartir } from '@/app/(app)/agenda/series-actions'
 import { AgendaFiltros } from './AgendaFiltros'
+import { EventoPontoMes } from './EventoPontoMes'
+import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet'
+import { useTelaPequena } from '@/lib/use-tela-pequena'
+import { larguraMinimaGrade } from '@/lib/agenda-mobile'
 import { salasVisiveis } from '@/lib/agenda-filtros'
 import { criarListaView } from './ListaView'
 import { atualizarReserva } from '@/app/(app)/agenda/actions'
@@ -329,6 +334,9 @@ export function Agenda(props: {
     novaReserva({ start: base, end: addHours(base, 1), slots: [], action: 'click' }, false)
   }
 
+  const telaPequena = useTelaPequena()
+  const gradeMin = telaPequena ? larguraMinimaGrade(view, resources.length) : null
+
   const painel = (
     <AgendaFiltros
       date={date}
@@ -357,19 +365,32 @@ export function Agenda(props: {
   }
 
   return (
-    <div className="grid gap-3 lg:grid-cols-[260px_minmax(0,1fr)] lg:items-start">
+    <div className="grid min-w-0 gap-3 lg:grid-cols-[260px_minmax(0,1fr)] lg:items-start">
       <div className="flex items-center gap-2 lg:hidden">
-        <Button variant="outline" size="sm" onClick={() => setPainelAberto((a) => !a)} aria-expanded={painelAberto}>
-          Filtros{marcadas.length ? ` (${marcadas.length} ${marcadas.length === 1 ? 'sala' : 'salas'})` : ''}
+        <Button variant="outline" size="sm" onClick={() => setPainelAberto(true)} aria-expanded={painelAberto}>
+          <MenuIcon /> Filtros{marcadas.length ? ` (${marcadas.length} ${marcadas.length === 1 ? 'sala' : 'salas'})` : ''}
         </Button>
-        <Button size="sm" onClick={abrirNovaReserva}>Nova reserva</Button>
-        {carregando && <span className="text-xs text-muted-foreground">Carregando…</span>}
+        <Button size="sm" className="ml-auto" onClick={abrirNovaReserva}>
+          <PlusIcon /> Nova reserva
+        </Button>
       </div>
-      <div className={cn('lg:sticky lg:top-18', !painelAberto && 'hidden lg:block')}>{painel}</div>
+      {/* Celular/tablet: filtros num menu lateral. Computador: painel fixo ao lado. */}
+      <Sheet open={painelAberto} onOpenChange={setPainelAberto}>
+        <SheetContent side="left" className="w-80 gap-0 overflow-y-auto p-0 lg:hidden">
+          <SheetHeader className="border-b p-4">
+            <SheetTitle>Filtros da agenda</SheetTitle>
+          </SheetHeader>
+          <div className="p-3 [&_aside]:border-0 [&_aside]:p-0 [&_aside]:shadow-none">{painel}</div>
+        </SheetContent>
+      </Sheet>
+      <div className="hidden lg:sticky lg:top-18 lg:block">{painel}</div>
 
-      <div className="grid gap-2">
+      <div className="grid min-w-0 gap-2">
       {carregando && <span className="hidden text-xs text-muted-foreground lg:block">Carregando…</span>}
-      <div className="agenda-wrapper rounded-xl border bg-background p-2 shadow-sm">
+      <div
+        className={cn('agenda-wrapper min-w-0 rounded-xl border bg-background p-2 shadow-sm', telaPequena && 'agenda-wrapper--celular')}
+        style={gradeMin ? ({ '--grade-min': `${gradeMin}px` } as React.CSSProperties) : undefined}
+      >
         <DnDCalendar
           localizer={localizer}
           culture="pt-BR"
@@ -395,7 +416,15 @@ export function Agenda(props: {
           resizableAccessor={(e) => e.editable}
           onEventDrop={salvarMovimento}
           onEventResize={salvarMovimento}
-          onSelectSlot={(slot) => novaReserva(slot)}
+          onSelectSlot={(slot) => {
+            // Celular, visão Mês: tocar num dia abre o dia (criar reserva fica na visão Dia).
+            if (telaPequena && view === 'month') {
+              setDate(slot.start)
+              return setView('day')
+            }
+            novaReserva(slot)
+          }}
+          components={telaPequena ? { month: { event: EventoPontoMes } } : undefined}
           onSelectEvent={(e) => e.reserva && setAberta(e.reserva)}
           eventPropGetter={(e) => ({
             className: cn('agenda-evento', !e.editable && 'agenda-evento--leitura', e.ocupado && 'agenda-evento--ocupado', e.pedidoPendente && 'agenda-evento--pedido'),
@@ -405,6 +434,7 @@ export function Agenda(props: {
           dayPropGetter={(d) => (diaFechado(d) ? { className: 'agenda-dia--fechado' } : {})}
           formats={{
             timeGutterFormat: 'HH:mm',
+            weekdayFormat: (d) => format(d, telaPequena ? 'EEEEE' : 'EEEE', { locale: ptBR }),
             eventTimeRangeFormat: ({ start, end }) => `${format(start, 'HH:mm')}–${format(end, 'HH:mm')}`,
             agendaTimeRangeFormat: ({ start, end }) => `${format(start, 'HH:mm')}–${format(end, 'HH:mm')}`,
             dayHeaderFormat: (d) => format(d, "EEEE, dd 'de' MMMM", { locale: ptBR }),

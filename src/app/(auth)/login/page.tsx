@@ -4,7 +4,7 @@ import { entrar } from '../actions'
 export default function LoginPage() {
   return (
     <AuthForm
-      title="Agendamento de Salas"
+      title="Núcleo Pulsare · Salas"
       description="Entre com seu e-mail e senha."
       submit="Entrar"
       action={entrar}

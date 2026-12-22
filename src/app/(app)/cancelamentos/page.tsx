@@ -3,7 +3,7 @@ import { createServerClient } from '@/lib/supabase/server'
 import { PEDIDO_CAMPOS, type PedidoComReserva } from '@/lib/cancelamentos/regras'
 import { ListaPedidos, type SalaResumo } from '@/components/cancelamentos/ListaPedidos'
 
-export const metadata = { title: 'Cancelamentos · Salas' }
+export const metadata = { title: 'Cancelamentos · Núcleo Pulsare' }
 
 export default async function CancelamentosPage() {
   const profile = await requireProfile()

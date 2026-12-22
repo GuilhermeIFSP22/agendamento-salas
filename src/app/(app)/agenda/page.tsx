@@ -3,7 +3,7 @@ import { createServerClient } from '@/lib/supabase/server'
 import { Agenda } from '@/components/agenda/Agenda'
 import type { Cliente, HorarioVersao, Sala } from '@/lib/types/domain'
 
-export const metadata = { title: 'Agenda · Salas' }
+export const metadata = { title: 'Agenda · Núcleo Pulsare' }
 
 export default async function AgendaPage(props: PageProps<'/agenda'>) {
   const sp = await props.searchParams

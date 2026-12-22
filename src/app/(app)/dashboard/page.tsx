@@ -15,7 +15,7 @@ import { OcupacaoPorSala, type OcupacaoSala } from '@/components/dashboard/Ocupa
 import { RankingClientes, type ClienteRanking } from '@/components/dashboard/RankingClientes'
 import '@/components/dashboard/dashboard.css'
 
-export const metadata = { title: 'Dashboard · Salas' }
+export const metadata = { title: 'Dashboard · Núcleo Pulsare' }
 
 export default async function DashboardPage(props: PageProps<'/dashboard'>) {
   await requireProfile({ admin: true })
