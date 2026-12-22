@@ -126,3 +126,24 @@ Tudo é aplicado pelo banco: as funções são security invoker sobre as policie
   - séries sem sessões;
   - limite de 6 meses;
   - componente do diálogo "só esta / esta e as próximas".
+
+---
+
+## 7. Revisão 2 (2026-12-22): opções do "Repetir" iguais ao app de referência
+
+Decisões do usuário:
+- Opções: **Não repetir · Todos os dias · Toda semana · A cada 2 semanas · Todo mês · Todos os anos · Personalizado**. ("Todo dia de semana" foi retirado.)
+- **Limite de duração da série: 12 meses** para todas as opções (antes 6).
+- **Todos os dias** = só os dias em que a unidade funciona pelo horário vigente de cada data. Dias da semana fechados não geram sessão nem entram no resumo. Feriados e fechamentos continuam sendo pulados e reportados (`fechado`).
+- **Personalizado** = "a cada **N** [dias / semanas / meses]". Em semanas, escolha de **um ou mais dias da semana** (ex.: a cada 1 semana às segundas e quartas; a cada 3 semanas às terças).
+
+Regras de geração:
+- **diária:** cada dia de `data_inicio` a `data_fim` cujo horário vigente esteja aberto.
+- **anual:** mesmo dia e mês. Datas inexistentes (29/02 em ano não bissexto) → `dia_inexistente`.
+- **personalizada (dia):** `data_inicio + N·k dias`, sem filtro de funcionamento (o usuário escolheu o ritmo): dias fechados viram `fora_do_horario`.
+- **personalizada (semana):** semanas a partir da semana de `data_inicio` (começando na segunda), a cada N semanas, nos dias escolhidos; datas antes de `data_inicio` são ignoradas.
+- **personalizada (mês):** mesmo dia do mês a cada N meses; mês sem o dia → `dia_inexistente`.
+
+Modelo: `series.frequencia` ganha `diaria`, `anual` e `personalizada`. Novas colunas: `intervalo int` (N, padrão 1), `unidade text` (`dia|semana|mes`, só na personalizada) e `dias_semana int[]` (0=dom..6=sáb, só personalizada/semana). O check do limite passa para `data_fim <= data_inicio + 12 meses`. `criar_serie` ganha `p_intervalo`, `p_unidade` e `p_dias_semana` (com padrões) numa migration nova (0020). As séries existentes continuam válidas.
+
+Interface: a opção Personalizado mostra "A cada [N] [dias|semanas|meses]" e, em semanas, botões S T Q Q S S D. Padrões de "após N sessões" *(decisão do Claude)*: diária 30, semanal 12, quinzenal 6, mensal 6, anual 2, personalizada 6. A prévia descreve a regra (ex.: "12 sessões · a cada semana, segundas e quartas, 10:00–11:00 · de …").
