@@ -36,8 +36,8 @@ beforeEach(async () => {
 })
 
 describe('tabela series', () => {
-  test('série acima de 6 meses é recusada (23514)', async () => {
-    await expect(inserirSerie(admin, { sala_id: sub, cliente_id: null, data_fim: '2030-10-06' })).rejects.toMatchObject({
+  test('série acima de 12 meses é recusada (23514)', async () => {
+    await expect(inserirSerie(admin, { sala_id: sub, cliente_id: null, data_fim: '2031-03-06' })).rejects.toMatchObject({
       code: '23514',
     })
   })
