@@ -286,11 +286,9 @@ export function Agenda(props: {
     if (!m) return
     if (escopo === 'so-esta') return moverSessao(m.antes, m.inicio, m.fim, m.salaId)
     const minutos = (novo: string, antigo: string) => Math.round((Date.parse(novo) - Date.parse(antigo)) / 60_000)
+    // Só o que o arrasto mudou: horário e, se a coluna mudou, a sala. O resto de cada sessão fica como está.
     const res = await alterarSerieAPartir(m.antes.id, {
-      sala_id: m.salaId,
-      titulo: m.antes.titulo,
-      observacoes: m.antes.observacoes,
-      cliente_id: m.antes.cliente_id,
+      ...(m.salaId !== m.antes.sala_id ? { sala_id: m.salaId } : {}),
       deslocInicioMin: minutos(m.inicio, m.antes.inicio),
       deslocFimMin: minutos(m.fim, m.antes.fim),
     })

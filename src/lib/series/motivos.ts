@@ -6,6 +6,7 @@ export type MotivoSerie =
   | 'passado'
   | 'dia_inexistente'
   | 'pedido_pendente'
+  | 'horario_invalido'
 
 export const ROTULO_MOTIVO: Record<MotivoSerie, string> = {
   ocupado: 'horário ocupado',
@@ -15,6 +16,7 @@ export const ROTULO_MOTIVO: Record<MotivoSerie, string> = {
   passado: 'data no passado',
   dia_inexistente: 'dia inexistente no mês',
   pedido_pendente: 'há pedido de cancelamento pendente',
+  horario_invalido: 'horário inválido para esta sessão',
 }
 
 export type FalhaSerie = { data: string; motivo: MotivoSerie }
@@ -91,4 +93,29 @@ export function parseResultadoAlteracao(json: unknown): ResultadoAlteracaoSerie 
 /** "10 de 12 sessões criadas". */
 export function resumoTexto(criadas: number, total: number): string {
   return total === 1 ? `${criadas} de ${total} sessão criada` : `${criadas} de ${total} sessões criadas`
+}
+
+/** Mudança em "esta e as próximas": campo ausente (undefined) = manter o valor de cada sessão; null = limpar. */
+export type MudancaSerie = {
+  sala_id?: string
+  titulo?: string
+  observacoes?: string | null
+  cliente_id?: string | null
+  deslocInicioMin: number
+  deslocFimMin: number
+}
+
+/** Parâmetros da RPC alterar_serie_a_partir a partir de uma MudancaSerie. */
+export function paramsAlteracao(reservaId: string, m: MudancaSerie) {
+  return {
+    p_reserva: reservaId,
+    p_sala: m.sala_id ?? null,
+    p_titulo: m.titulo ?? null,
+    p_observacoes: m.observacoes ?? null,
+    p_cliente: m.cliente_id ?? null,
+    p_desloc_inicio: `${m.deslocInicioMin} minutes`,
+    p_desloc_fim: `${m.deslocFimMin} minutes`,
+    p_limpar_observacoes: m.observacoes === null,
+    p_limpar_cliente: m.cliente_id === null,
+  }
 }

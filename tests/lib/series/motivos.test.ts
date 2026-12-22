@@ -92,6 +92,7 @@ describe('ROTULO_MOTIVO', () => {
       passado: 'data no passado',
       dia_inexistente: 'dia inexistente no mês',
       pedido_pendente: 'há pedido de cancelamento pendente',
+      horario_invalido: 'horário inválido para esta sessão',
     })
   })
 })
@@ -103,5 +104,40 @@ describe('resumoTexto', () => {
 
   test('singular', () => {
     expect(resumoTexto(1, 1)).toBe('1 de 1 sessão criada')
+  })
+})
+
+describe('ajustes da revisão', () => {
+  test('motivo horario_invalido é reconhecido e rotulado', async () => {
+    const { parseFalhas, ROTULO_MOTIVO } = await import('@/lib/series/motivos')
+    expect(parseFalhas([{ data: '2030-03-12', motivo: 'horario_invalido' }])).toEqual([{ data: '2030-03-12', motivo: 'horario_invalido' }])
+    expect(ROTULO_MOTIVO.horario_invalido).toBe('horário inválido para esta sessão')
+  })
+
+  test('paramsAlteracao: undefined mantém, null limpa, valor aplica', async () => {
+    const { paramsAlteracao } = await import('@/lib/series/motivos')
+    expect(paramsAlteracao('r1', { deslocInicioMin: 60, deslocFimMin: 60 })).toEqual({
+      p_reserva: 'r1',
+      p_sala: null,
+      p_titulo: null,
+      p_observacoes: null,
+      p_cliente: null,
+      p_desloc_inicio: '60 minutes',
+      p_desloc_fim: '60 minutes',
+      p_limpar_observacoes: false,
+      p_limpar_cliente: false,
+    })
+    expect(paramsAlteracao('r1', { observacoes: null, cliente_id: null, deslocInicioMin: 0, deslocFimMin: 0 })).toMatchObject({
+      p_limpar_observacoes: true,
+      p_limpar_cliente: true,
+    })
+    expect(paramsAlteracao('r1', { sala_id: 's2', titulo: 'T', observacoes: 'x', cliente_id: 'c1', deslocInicioMin: 0, deslocFimMin: 0 })).toMatchObject({
+      p_sala: 's2',
+      p_titulo: 'T',
+      p_observacoes: 'x',
+      p_cliente: 'c1',
+      p_limpar_observacoes: false,
+      p_limpar_cliente: false,
+    })
   })
 })

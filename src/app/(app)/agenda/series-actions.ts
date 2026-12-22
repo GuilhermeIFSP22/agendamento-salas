@@ -7,6 +7,8 @@ import { mapDbError } from '@/lib/reservas/errors'
 import { createServerClient } from '@/lib/supabase/server'
 import { serieInputSchema, type SerieInput } from '@/lib/series/schema'
 import {
+  paramsAlteracao,
+  type MudancaSerie,
   parsePuladas,
   parseResultadoAlteracao,
   parseResultadoCancelamento,
@@ -22,10 +24,10 @@ const RESPOSTA_INVALIDA: ActionResult<never> = { ok: false, error: 'Não foi pos
 const idSchema = z.uuid()
 const motivoSchema = z.string().trim().max(500, 'O motivo pode ter até 500 caracteres.').nullable()
 const mudancaSchema = z.object({
-  sala_id: z.uuid({ message: 'Sala inválida.' }),
-  titulo: z.string().trim().min(1, 'Informe um título.').max(120, 'Título muito longo (máx. 120).'),
-  observacoes: z.string().max(1000, 'Observações muito longas (máx. 1000).').nullable(),
-  cliente_id: z.uuid().nullable(),
+  sala_id: z.uuid({ message: 'Sala inválida.' }).optional(),
+  titulo: z.string().trim().min(1, 'Informe um título.').max(120, 'Título muito longo (máx. 120).').optional(),
+  observacoes: z.string().max(1000, 'Observações muito longas (máx. 1000).').nullable().optional(),
+  cliente_id: z.uuid().nullable().optional(),
   deslocInicioMin: z.number().int('Deslocamento inválido.'),
   deslocFimMin: z.number().int('Deslocamento inválido.'),
 })
@@ -94,14 +96,8 @@ export async function cancelarSerieAPartir(
 /** Altera esta e as próximas sessões; deslocamentos em minutos viram `interval`. */
 export async function alterarSerieAPartir(
   reservaId: string,
-  mudanca: {
-    sala_id: string
-    titulo: string
-    observacoes: string | null
-    cliente_id: string | null
-    deslocInicioMin: number
-    deslocFimMin: number
-  },
+  /** Campo ausente = manter o valor de cada sessão; null = limpar (observações/cliente). */
+  mudanca: MudancaSerie,
 ): Promise<ActionResult<ResultadoAlteracaoSerie>> {
   const profile = await getSessionProfile()
   if (!profile) return NAO_LOGADO
@@ -111,15 +107,7 @@ export async function alterarSerieAPartir(
   const md = parsed.data
 
   const supabase = await createServerClient()
-  const { data, error } = await supabase.rpc('alterar_serie_a_partir', {
-    p_reserva: reservaId,
-    p_sala: md.sala_id,
-    p_titulo: md.titulo,
-    p_observacoes: md.observacoes || null,
-    p_cliente: md.cliente_id,
-    p_desloc_inicio: `${md.deslocInicioMin} minutes`,
-    p_desloc_fim: `${md.deslocFimMin} minutes`,
-  })
+  const { data, error } = await supabase.rpc('alterar_serie_a_partir', paramsAlteracao(reservaId, md))
   if (error) return { ok: false, error: mapDbError(error) }
   const resultado = parseResultadoAlteracao(data)
   if (!resultado) return RESPOSTA_INVALIDA

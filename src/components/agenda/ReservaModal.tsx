@@ -15,7 +15,8 @@ import { EscopoSerieDialog, type EscopoSerie } from './EscopoSerieDialog'
 import { RepetirCampos, REPETIR_VAZIO, fimDaSerie, type RepetirValor } from './RepetirCampos'
 import type { ResumoSerie } from './ResumoSerieDialog'
 import { alterarSerieAPartir, criarSerie } from '@/app/(app)/agenda/series-actions'
-import { resumoTexto } from '@/lib/series/motivos'
+import { resumoTexto, type FalhaSerie } from '@/lib/series/motivos'
+import { FalhasSerieLista } from './FalhasSerieLista'
 import { atualizarReserva, criarReserva } from '@/app/(app)/agenda/actions'
 import { createBrowserClient } from '@/lib/supabase/client'
 import { TZ, agoraSP, horariosVigentes, isDiaAberto, type OcupadoRow } from '@/lib/reservas/calendar'
@@ -76,6 +77,7 @@ function Formulario(props: Props & { draft: ReservaDraft }) {
   const [erro, setErro] = useState<string | null>(null)
   const [pending, startTransition] = useTransition()
   const [repetir, setRepetir] = useState<RepetirValor>(REPETIR_VAZIO)
+  const [semSessoes, setSemSessoes] = useState<FalhaSerie[] | null>(null)
   type EntradaReserva = { sala_id: string; cliente_id: string | null; titulo: string; observacoes: string | null; inicio: string; fim: string }
   const [escopoPendente, setEscopoPendente] = useState<EntradaReserva | null>(null)
   const [ocupacao, setOcupacao] = useState<{ chave: string; ocupados: Ocupado[] } | null>(null)
@@ -155,10 +157,9 @@ function Formulario(props: Props & { draft: ReservaDraft }) {
         hora_fim: fimEf,
       })
       if (!res.ok) {
-        if (res.puladas?.length) {
-          props.onSerie?.({ titulo: 'Nenhuma sessão pôde ser criada', falhas: res.puladas })
-          props.onClose()
-        } else setErro(res.error)
+        // Fica no formulário (sem perder o que foi digitado) e mostra as datas indisponíveis.
+        setErro(res.error)
+        setSemSessoes(res.puladas?.length ? res.puladas : null)
         return
       }
       const { criadas, puladas } = res.data
@@ -179,11 +180,12 @@ function Formulario(props: Props & { draft: ReservaDraft }) {
         return concluir(res.data)
       }
       const minutos = (a: string, b: Date) => Math.round((Date.parse(a) - fromZonedTime(b, TZ).getTime()) / 60_000)
+      // Só os campos alterados no formulário; os demais ficam como estão em cada sessão.
       const res = await alterarSerieAPartir(draft.id!, {
-        sala_id: input.sala_id,
-        titulo: input.titulo,
-        observacoes: input.observacoes,
-        cliente_id: input.cliente_id,
+        ...(input.sala_id !== draft.sala_id ? { sala_id: input.sala_id } : {}),
+        ...(input.titulo !== draft.titulo ? { titulo: input.titulo } : {}),
+        ...(input.observacoes !== (draft.observacoes || null) ? { observacoes: input.observacoes } : {}),
+        ...(input.cliente_id !== draft.cliente_id ? { cliente_id: input.cliente_id } : {}),
         deslocInicioMin: minutos(input.inicio, draft.inicio),
         deslocFimMin: minutos(input.fim, draft.fim),
       })
@@ -199,6 +201,7 @@ function Formulario(props: Props & { draft: ReservaDraft }) {
     e.preventDefault()
     if (!inicioEf || !fimEf) return
     setErro(null)
+    setSemSessoes(null)
     const input: EntradaReserva = {
       sala_id: salaId,
       cliente_id: props.clienteFixo?.id ?? clienteId,
@@ -302,6 +305,7 @@ function Formulario(props: Props & { draft: ReservaDraft }) {
       )}
 
       {erro && <p className="rounded-md bg-destructive/10 px-3 py-2 text-sm text-destructive">{erro}</p>}
+      {semSessoes && <FalhasSerieLista falhas={semSessoes} />}
 
       <EscopoSerieDialog aberto={!!escopoPendente} acao="editar" onEscolher={aplicarEscopo} onVoltar={() => setEscopoPendente(null)} />
 
