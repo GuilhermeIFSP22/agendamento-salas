@@ -22,6 +22,8 @@ const POR_MENSAGEM: Record<string, string> = {
   MOTIVO_RECUSA_OBRIGATORIO: 'Informe o motivo da recusa.',
   CANCELAMENTO_DIRETO: 'Faltam 24h ou mais: você pode cancelar a reserva direto.',
   RESERVA_ENCERRADA: 'A reserva já começou ou foi cancelada.',
+  SERIE_SEM_SESSOES: 'Nenhuma sessão pôde ser criada: todas as datas estão indisponíveis.',
+  NAO_E_SERIE: 'Esta reserva não faz parte de uma série.',
 }
 
 /** Traduz erros do Postgres/Supabase para mensagens em pt-BR para o usuário. */
