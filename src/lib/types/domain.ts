@@ -48,6 +48,25 @@ export type Reserva = {
   cancelado_por: string | null
   created_at: string
   updated_at: string
+  serie_id?: string | null
+  serie_ordem?: number | null
+}
+
+export type Frequencia = 'semanal' | 'quinzenal' | 'mensal'
+
+export type Serie = {
+  id: string
+  sala_id: string
+  cliente_id: string | null
+  titulo: string
+  observacoes: string | null
+  frequencia: Frequencia
+  data_inicio: string
+  data_fim: string
+  hora_inicio: string
+  hora_fim: string
+  criado_por: string
+  created_at: string
 }
 
 export type StatusPedido = 'pendente' | 'aceito' | 'recusado' | 'desistido'
