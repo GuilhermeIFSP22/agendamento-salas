@@ -114,3 +114,37 @@ export function validarDecisao(
   if (!texto) return { ok: false, error: 'Informe o motivo da recusa.' }
   return { ok: true, motivo: texto }
 }
+
+export type StatusHistorico = Exclude<StatusEfetivo, 'pendente'>
+export type ContagemHistorico = { todos: number } & Record<StatusHistorico, number>
+
+/** Quantos pedidos encerrados há em cada status (para as abas do histórico). */
+export function contarHistorico(pedidos: PedidoComReserva[], now: Date): ContagemHistorico {
+  const c: ContagemHistorico = { todos: 0, aceito: 0, recusado: 0, desistido: 0, expirado: 0 }
+  for (const p of pedidos) {
+    const s = statusEfetivo(p.status, p.reserva.inicio, now)
+    if (s === 'pendente') continue
+    c.todos++
+    c[s]++
+  }
+  return c
+}
+
+const MESES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro']
+
+/** Agrupa pelo mês da reserva (hora de São Paulo), mais recente primeiro. */
+export function agruparPorMes(pedidos: PedidoComReserva[]): { titulo: string; pedidos: PedidoComReserva[] }[] {
+  const chave = (iso: string) => {
+    const d = new Date(new Date(iso).getTime() - 3 * 3600_000) // America/Sao_Paulo (sem horário de verão)
+    return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}`
+  }
+  const mapa = new Map<string, PedidoComReserva[]>()
+  for (const p of [...pedidos].sort((a, b) => (a.reserva.inicio < b.reserva.inicio ? 1 : -1))) {
+    const k = chave(p.reserva.inicio)
+    mapa.set(k, [...(mapa.get(k) ?? []), p])
+  }
+  return [...mapa.entries()].map(([k, lista]) => {
+    const [ano, mes] = k.split('-').map(Number)
+    return { titulo: `${MESES[mes - 1]} de ${ano}`, pedidos: lista }
+  })
+}

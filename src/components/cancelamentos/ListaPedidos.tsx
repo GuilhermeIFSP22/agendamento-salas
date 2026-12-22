@@ -1,17 +1,26 @@
 'use client'
 
-import { useEffect, useMemo, useTransition } from 'react'
+import { useEffect, useMemo, useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import { format } from 'date-fns'
 import { ptBR } from 'date-fns/locale'
 import { toast } from 'sonner'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { Card, CardContent } from '@/components/ui/card'
 import { ConfirmarComMotivo } from './ConfirmarComMotivo'
 import { decidirCancelamento, desistirCancelamento } from '@/app/(app)/cancelamentos/actions'
 import { ROTULO_PERFIL } from '@/lib/auth/access'
-import { ordenarPedidos, ROTULO_STATUS, statusEfetivo, type PedidoComReserva, type StatusEfetivo } from '@/lib/cancelamentos/regras'
+import {
+  agruparPorMes,
+  contarHistorico,
+  ordenarPedidos,
+  ROTULO_STATUS,
+  statusEfetivo,
+  type PedidoComReserva,
+  type StatusEfetivo,
+  type StatusHistorico,
+} from '@/lib/cancelamentos/regras'
+import { cn } from '@/lib/utils'
 import { toSaoPauloDate } from '@/lib/reservas/calendar'
 import { topicoUnico } from '@/lib/realtime'
 import { createBrowserClient } from '@/lib/supabase/client'
@@ -23,6 +32,15 @@ const COR_STATUS: Record<StatusEfetivo, string> = {
   recusado: 'border-red-400 bg-red-50 text-red-900',
   desistido: 'border-slate-300 bg-slate-50 text-slate-700',
   expirado: 'border-slate-300 bg-slate-50 text-slate-700',
+}
+
+/** Faixa à esquerda do cartão, na cor do status. */
+const FAIXA_STATUS: Record<StatusEfetivo, string> = {
+  pendente: 'border-l-amber-400',
+  aceito: 'border-l-green-500',
+  recusado: 'border-l-red-400',
+  desistido: 'border-l-slate-300',
+  expirado: 'border-l-slate-300',
 }
 
 const quando = (iso: string) => format(toSaoPauloDate(iso), "dd/MM 'às' HH:mm")
@@ -44,6 +62,7 @@ export function ListaPedidos(props: {
   const pedidos = ordenarPedidos(props.pedidos, agora)
   const pendentes = pedidos.filter((p) => statusEfetivo(p.status, p.reserva.inicio, agora) === 'pendente')
   const historico = pedidos.filter((p) => !pendentes.includes(p))
+  const [filtro, setFiltro] = useState<'todos' | StatusHistorico>('todos')
 
   // Decisões e novos pedidos aparecem sem recarregar a página.
   useEffect(() => {
@@ -85,28 +104,45 @@ export function ListaPedidos(props: {
       }
     })()
     return (
-      <li key={p.id} className="grid gap-2 py-3 first:pt-0 last:pb-0">
+      <li key={p.id} className={cn('grid gap-3 rounded-xl border border-l-4 bg-card p-4 shadow-sm', FAIXA_STATUS[status])}>
         <div className="flex flex-wrap items-start justify-between gap-2">
-          <div className="grid min-w-0 gap-0.5">
-            <span className="flex items-start gap-2 font-medium">
-              <span className="mt-1.5 size-2.5 shrink-0 rounded-full" style={{ background: sala?.cor ?? '#64748b' }} aria-hidden />
-              <span className="min-w-0">
-                {sala?.nome ?? 'Sala'} · <span className="capitalize">{format(ini, 'EEE dd/MM', { locale: ptBR })}</span> ·{' '}
-                <span className="whitespace-nowrap">{format(ini, 'HH:mm')}–{format(toSaoPauloDate(p.reserva.fim), 'HH:mm')}</span>
-              </span>
+          <span className="flex min-w-0 items-start gap-2 font-medium">
+            <span className="mt-1.5 size-2.5 shrink-0 rounded-full" style={{ background: sala?.cor ?? '#64748b' }} aria-hidden />
+            <span className="min-w-0">
+              {sala?.nome ?? 'Sala'} · <span className="inline-block first-letter:uppercase">{format(ini, "EEEE, dd/MM", { locale: ptBR })}</span> ·{' '}
+              <span className="whitespace-nowrap">{format(ini, 'HH:mm')}–{format(toSaoPauloDate(p.reserva.fim), 'HH:mm')}</span>
             </span>
-            <span className="break-words text-sm text-muted-foreground">
-              {!profissional && <>{cliente?.nome ?? 'Cliente'} · </>}
-              {p.reserva.titulo} · pedido em {quando(p.created_at)}
-            </span>
-          </div>
+          </span>
           <Badge variant="outline" className={COR_STATUS[status]}>
             {ROTULO_STATUS[status]}
           </Badge>
         </div>
-        {p.motivo && <p className="text-sm">Motivo: “{p.motivo}”</p>}
-        <p className="text-sm text-muted-foreground">{detalhe}</p>
-        {status === 'recusado' && p.motivo_recusa && <p className="text-sm">Motivo da recusa: “{p.motivo_recusa}”</p>}
+        <dl className="grid gap-x-4 gap-y-1.5 text-sm sm:grid-cols-[8.5rem_1fr]">
+          <dt className="text-muted-foreground">Reserva</dt>
+          <dd className="break-words">{p.reserva.titulo}</dd>
+          {!profissional && (
+            <>
+              <dt className="text-muted-foreground">Cliente</dt>
+              <dd>{cliente?.nome ?? 'Cliente'}</dd>
+            </>
+          )}
+          <dt className="text-muted-foreground">Pedido em</dt>
+          <dd>{quando(p.created_at)}</dd>
+          {p.motivo && (
+            <>
+              <dt className="text-muted-foreground">Motivo do pedido</dt>
+              <dd className="break-words">“{p.motivo}”</dd>
+            </>
+          )}
+          <dt className="text-muted-foreground">{status === 'pendente' ? 'Situação' : 'Decisão'}</dt>
+          <dd>{detalhe}</dd>
+          {status === 'recusado' && p.motivo_recusa && (
+            <>
+              <dt className="text-muted-foreground">Motivo da recusa</dt>
+              <dd className="break-words font-medium">“{p.motivo_recusa}”</dd>
+            </>
+          )}
+        </dl>
         {status === 'pendente' && (
           <div className="flex flex-wrap gap-2 [&>*]:max-md:h-9 [&>*]:max-md:flex-1">
             {profissional ? (
@@ -151,32 +187,76 @@ export function ListaPedidos(props: {
     )
   }
 
+  const contagem = contarHistorico(historico, agora)
+  const historicoFiltrado = filtro === 'todos' ? historico : historico.filter((p) => statusEfetivo(p.status, p.reserva.inicio, agora) === filtro)
+  const abas: { id: 'todos' | StatusHistorico; rotulo: string }[] = [
+    { id: 'todos', rotulo: 'Todos' },
+    { id: 'aceito', rotulo: 'Aceitos' },
+    { id: 'recusado', rotulo: 'Recusados' },
+    { id: 'desistido', rotulo: 'Desistências' },
+    { id: 'expirado', rotulo: 'Expirados' },
+  ]
+
   return (
-    <div className="grid gap-4">
-      <Card>
-        <CardContent className="grid gap-2">
-          <h2 className="font-medium">Aguardando decisão</h2>
-          {pendentes.length === 0 ? (
-            <p className="text-sm text-muted-foreground">Nenhum pedido aguardando decisão.</p>
-          ) : (
-            <ul className="divide-y">
-              {pendentes.map(item)}
-            </ul>
-          )}
-        </CardContent>
-      </Card>
-      <Card>
-        <CardContent className="grid gap-2">
-          <h2 className="font-medium">Histórico</h2>
-          {historico.length === 0 ? (
-            <p className="text-sm text-muted-foreground">Nenhum pedido encerrado ainda.</p>
-          ) : (
-            <ul className="divide-y">
-              {historico.map(item)}
-            </ul>
-          )}
-        </CardContent>
-      </Card>
+    <div className="grid gap-8">
+      <section className="grid gap-3" aria-labelledby="titulo-pendentes">
+        <h2 id="titulo-pendentes" className="flex items-center gap-2 text-base font-semibold">
+          Aguardando decisão
+          <span className="rounded-full bg-primary px-2 py-0.5 text-xs font-semibold text-primary-foreground">{pendentes.length}</span>
+        </h2>
+        {pendentes.length === 0 ? (
+          <p className="rounded-xl border border-dashed bg-card px-4 py-6 text-center text-sm text-muted-foreground">
+            Nenhum pedido aguardando decisão.
+          </p>
+        ) : (
+          <ul className="grid gap-3">{pendentes.map(item)}</ul>
+        )}
+      </section>
+
+      <section className="grid gap-3" aria-labelledby="titulo-historico">
+        <h2 id="titulo-historico" className="text-base font-semibold">
+          Histórico
+        </h2>
+        <div className="-mx-3 flex gap-1.5 overflow-x-auto px-3 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:px-0" role="tablist">
+          {abas.map((a) => {
+            const n = contagem[a.id]
+            const ativo = filtro === a.id
+            return (
+              <button
+                key={a.id}
+                type="button"
+                role="tab"
+                aria-selected={ativo}
+                onClick={() => setFiltro(a.id)}
+                className={cn(
+                  'flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1.5 text-sm font-medium transition-colors',
+                  ativo ? 'border-transparent bg-foreground text-background' : 'bg-card hover:bg-muted',
+                )}
+              >
+                {a.rotulo}
+                <span className={cn('rounded-full px-1.5 text-xs tabular-nums', ativo ? 'bg-background/20' : 'bg-muted')}>{n}</span>
+              </button>
+            )
+          })}
+        </div>
+        {historicoFiltrado.length === 0 ? (
+          <p className="rounded-xl border border-dashed bg-card px-4 py-6 text-center text-sm text-muted-foreground">
+            {historico.length === 0 ? 'Nenhum pedido encerrado ainda.' : 'Nenhum pedido neste filtro.'}
+          </p>
+        ) : (
+          <div className="grid gap-6">
+            {agruparPorMes(historicoFiltrado).map((g) => (
+              <div key={g.titulo} className="grid gap-3">
+                <h3 className="flex items-center gap-3 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                  {g.titulo}
+                  <span className="h-px flex-1 bg-border" aria-hidden />
+                </h3>
+                <ul className="grid gap-3">{g.pedidos.map(item)}</ul>
+              </div>
+            ))}
+          </div>
+        )}
+      </section>
     </div>
   )
 }

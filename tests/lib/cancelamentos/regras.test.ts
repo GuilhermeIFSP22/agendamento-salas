@@ -103,3 +103,34 @@ describe('validarDecisao', () => {
     expect(validarDecisao(true, null)).toEqual({ ok: true, motivo: null })
   })
 })
+
+describe('histórico de cancelamentos', () => {
+  const p = (id: string, status: string, inicio: string, decidido_em: string | null = null) =>
+    ({ id, status, decidido_em, created_at: '2030-01-01T12:00:00Z', reserva: { inicio, fim: inicio, sala_id: 's', titulo: 't' } }) as unknown as PedidoComReserva
+
+  test('contagem por status efetivo (pendente com reserva iniciada conta como expirado)', async () => {
+    const { contarHistorico } = await import('@/lib/cancelamentos/regras')
+    const agora = new Date('2030-03-10T12:00:00Z')
+    const lista = [
+      p('a', 'aceito', '2030-03-01T12:00:00Z'),
+      p('b', 'recusado', '2030-03-02T12:00:00Z'),
+      p('c', 'recusado', '2030-02-02T12:00:00Z'),
+      p('d', 'pendente', '2030-03-05T12:00:00Z'),
+      p('e', 'desistido', '2030-03-20T12:00:00Z'),
+    ]
+    expect(contarHistorico(lista, agora)).toEqual({ todos: 5, aceito: 1, recusado: 2, desistido: 1, expirado: 1 })
+  })
+
+  test('agrupa por mês da reserva, do mais recente para o mais antigo', async () => {
+    const { agruparPorMes } = await import('@/lib/cancelamentos/regras')
+    const grupos = agruparPorMes([
+      p('a', 'aceito', '2030-03-01T12:00:00Z'),
+      p('c', 'recusado', '2030-02-02T12:00:00Z'),
+      p('b', 'recusado', '2030-03-20T12:00:00Z'),
+    ])
+    expect(grupos.map((g) => [g.titulo, g.pedidos.map((x) => x.id)])).toEqual([
+      ['março de 2030', ['b', 'a']],
+      ['fevereiro de 2030', ['c']],
+    ])
+  })
+})
